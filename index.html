@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>マイクラ やることリスト - プレイヤー共有タスク管理</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP & Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <!-- Google Material Symbols Outlined -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Roboto', '"Noto Sans JP"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        google: {
+                            blue: '#1A73E8',
+                            blueHover: '#1557B0',
+                            blueLight: '#E8F0FE',
+                            green: '#1E8E3E',
+                            greenLight: '#E6F4EA',
+                            yellow: '#F9AB00',
+                            yellowLight: '#FEF7E0',
+                            red: '#D93025',
+                            redLight: '#FCE8E6',
+                            bg: '#F8F9FA',
+                            surface: '#FFFFFF',
+                            border: '#DADCE0',
+                            text: '#202124',
+                            textSecondary: '#5F6368',
+                        }
+                    },
+                    boxShadow: {
+                        'google-card': '0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15)',
+                        'google-hover': '0 1px 3px 0 rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)',
+                        'google-fab': '0 1px 3px 0 rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        html, body {
+            background-color: #F8F9FA;
+            color: #202124;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+        /* iOS Safari Safe Area Support */
+        .header-safe {
+            padding-top: var(--safe-top);
+            min-height: calc(64px + var(--safe-top));
+        }
+        .main-safe-bottom {
+            padding-bottom: calc(96px + var(--safe-bottom));
+        }
+        @media (min-width: 1024px) {
+            .main-safe-bottom {
+                padding-bottom: 32px;
+            }
+        }
+        .fab-safe {
+            bottom: calc(20px + var(--safe-bottom));
+            right: 20px;
+        }
+        .toast-safe {
+            bottom: calc(84px + var(--safe-bottom));
+        }
+        @media (min-width: 640px) {
+            .toast-safe {
+                bottom: calc(24px + var(--safe-bottom));
+            }
+        }
+        .modal-sheet-safe {
+            padding-bottom: calc(24px + var(--safe-bottom));
+        }
+        /* Prevent iOS Safari auto-zoom on form inputs */
+        @media (max-width: 768px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+        /* Minimum 44px touch target helper */
+        .touch-target {
+            min-width: 44px;
+            min-height: 44px;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+            user-select: none;
+        }
+        .material-symbols-filled {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+            user-select: none;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #DADCE0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #BDC1C6;
+        }
+        /* Hide scrollbar for mobile horizontal chips with snap */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            scroll-snap-type: x proximity;
+        }
+        .snap-chip {
+            scroll-snap-align: start;
+        }
+        /* Smooth Modal Transition */
+        .modal-backdrop {
+            transition: opacity 0.2s ease-out;
+        }
+        .modal-panel {
+            transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== HEADER BAR (Google Workspace / Material 3 Style) ==================== -->
+    <header class="sticky top-0 z-30 bg-white border-b border-google-border header-safe flex flex-col justify-center">
+        <!-- Standard Header Row -->
+        <div id="headerNormalRow" class="px-2 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Left: Menu Button & Logo -->
+            <div class="flex items-center gap-1 sm:gap-3 min-w-0">
+                <button id="mobileMenuBtn" class="lg:hidden touch-target flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 text-google-textSecondary transition-colors shrink-0" aria-label="メニューを開く">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+                <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="resetFilters()">
+                    <!-- Custom Minecraft Grass Block Icon in Google Style -->
+                    <div class="w-9 h-9 rounded-xl bg-google-greenLight flex items-center justify-center border border-green-200 shadow-2xs shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="3" y="3" width="18" height="18" rx="3" fill="#795548"/>
+                            <path d="M3 6C3 4.34315 4.34315 3 6 3H18C19.6569 3 21 4.34315 21 6V10H18V12H15V9H12V11H9V9H6V11H3V6Z" fill="#1E8E3E"/>
+                            <path d="M3 6C3 4.34315 4.34315 3 6 3H18C19.6569 3 21 4.34315 21 6V7.5H3V6Z" fill="#34A853"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-xl font-medium tracking-tight text-google-text leading-tight truncate">マイクラ やることリスト</h1>
+                        <p class="hidden sm:block text-[11px] text-google-textSecondary truncate">マルチサーバー共有タスクボード</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center: Desktop Google-style Search Bar -->
+            <div class="hidden md:flex flex-1 max-w-2xl mx-4">
+                <div class="relative flex items-center w-full h-11 rounded-full bg-[#F1F3F4] focus-within:bg-white focus-within:shadow-google-card transition-all border border-transparent focus-within:border-google-border px-4">
+                    <span class="material-symbols-outlined text-google-textSecondary text-[20px] mr-2">search</span>
+                    <input type="text" id="searchInput" placeholder="タスク、メモ、担当者で検索..." 
+                        class="w-full bg-transparent text-sm text-google-text placeholder-google-textSecondary focus:outline-none">
+                    <button id="clearSearchBtn" class="hidden p-1.5 rounded-full hover:bg-gray-200 text-google-textSecondary" title="検索をクリア">
+                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Mobile Search Icon, Share & Desktop Add Button -->
+            <div class="flex items-center gap-0.5 sm:gap-2 shrink-0">
+                <button id="mobileSearchOpenBtn" onclick="openMobileSearch()" class="md:hidden touch-target flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 text-google-textSecondary transition-colors" aria-label="検索を開く">
+                    <span class="material-symbols-outlined text-[22px]">search</span>
+                </button>
+
+                <button onclick="openShareModal()" class="touch-target flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 active:bg-gray-200 border border-transparent hover:border-google-border transition-all" title="リストを共有・エクスポート">
+                    <span class="material-symbols-outlined text-[22px] sm:text-[20px] text-google-blue">share</span>
+                    <span class="hidden sm:inline text-google-text">共有・出力</span>
+                </button>
+
+                <button onclick="openTaskModal()" class="hidden sm:flex items-center gap-1.5 bg-google-blue hover:bg-google-blueHover text-white font-medium text-sm px-4 py-2.5 rounded-full shadow-2xs hover:shadow-md transition-all">
+                    <span class="material-symbols-outlined text-[20px]">add</span>
+                    <span>タスクを追加</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Expandable Full-Width Search Row -->
+        <div id="headerMobileSearchRow" class="hidden md:hidden px-2 h-16 flex items-center gap-1 bg-white">
+            <button onclick="closeMobileSearch()" class="touch-target flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 text-google-textSecondary shrink-0" aria-label="検索を閉じる">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div class="relative flex-1 flex items-center h-11 rounded-full bg-[#F1F3F4] px-3.5">
+                <input type="text" id="mobileSearchInput" placeholder="タスク・担当者・メモを検索..." 
+                    class="w-full bg-transparent text-google-text placeholder-google-textSecondary focus:outline-none">
+                <button id="mobileClearSearchBtn" class="hidden p-1.5 rounded-full text-google-textSecondary" aria-label="クリア">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MOBILE HORIZONTAL FILTER CHIPS ==================== -->
+    <div class="lg:hidden bg-white border-b border-google-border px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button data-mobile-filter="all" class="mobile-chip snap-chip active shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-google-blueLight text-google-blue transition-colors">すべて</button>
+        <button data-mobile-filter="active" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors">未完了</button>
+        <button data-mobile-filter="completed" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors">完了済み</button>
+        <button data-mobile-filter="high" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-google-red"></span>優先度：高
+        </button>
+        <div class="h-5 w-[1px] bg-google-border shrink-0 mx-0.5"></div>
+        <div id="mobileCategoryChips" class="flex items-center gap-2"></div>
+    </div>
+
+    <!-- ==================== MAIN LAYOUT ==================== -->
+    <div class="flex-1 flex max-w-[1440px] w-full mx-auto">
+
+        <!-- SIDEBAR (Desktop) & DRAWER (Mobile) -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="closeMobileSidebar()"></div>
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-[280px] sm:w-72 bg-white lg:bg-transparent border-r lg:border-r-0 border-google-border transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out flex flex-col pt-3 lg:pt-4 pb-6 px-3 shrink-0" style="padding-top: calc(12px + var(--safe-top)); padding-bottom: calc(24px + var(--safe-bottom));">
+            
+            <!-- Mobile Sidebar Header -->
+            <div class="flex lg:hidden items-center justify-between px-3 pb-3 mb-2 border-b border-google-border">
+                <span class="font-medium text-base text-google-text">フィルター & カテゴリー</span>
+                <button onclick="closeMobileSidebar()" class="touch-target flex items-center justify-center rounded-full hover:bg-gray-100 text-google-textSecondary">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <!-- Primary Create Button in Sidebar (Google Keep / Drive style) -->
+            <div class="px-1 mb-4 hidden lg:block">
+                <button onclick="openTaskModal()" class="w-full flex items-center gap-3 bg-white hover:bg-[#F8FAFD] text-google-text font-medium text-sm px-5 py-3.5 rounded-2xl shadow-google-card hover:shadow-google-hover border border-gray-100 transition-all">
+                    <span class="material-symbols-outlined text-google-blue text-[24px]">add</span>
+                    <span>新しいタスクを作成</span>
+                </button>
+            </div>
+
+            <!-- Status Filters -->
+            <nav class="space-y-1">
+                <p class="px-4 text-[11px] font-bold uppercase tracking-wider text-google-textSecondary mb-1.5">ステータス</p>
+                <button onclick="setFilter('status', 'all')" data-nav-status="all" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium bg-google-blueLight text-google-blue transition-colors">
+                    <span class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[20px]">list_alt</span>
+                        すべてのタスク
+                    </span>
+                    <span id="count-all" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/80">0</span>
+                </button>
+                <button onclick="setFilter('status', 'active')" data-nav-status="active" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                    <span class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[20px]">radio_button_unchecked</span>
+                        未完了
+                    </span>
+                    <span id="count-active" class="text-xs font-medium">0</span>
+                </button>
+                <button onclick="setFilter('status', 'completed')" data-nav-status="completed" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                    <span class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[20px] text-google-green">task_alt</span>
+                        完了済み
+                    </span>
+                    <span id="count-completed" class="text-xs font-medium">0</span>
+                </button>
+                <button onclick="setFilter('priority', 'high')" data-nav-priority="high" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                    <span class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[20px] text-google-red">priority_high</span>
+                        優先度：高
+                    </span>
+                    <span id="count-high" class="text-xs font-medium">0</span>
+                </button>
+            </nav>
+
+            <div class="my-3.5 border-t border-google-border"></div>
+
+            <!-- Categories -->
+            <div class="flex-1 overflow-y-auto space-y-1">
+                <p class="px-4 text-[11px] font-bold uppercase tracking-wider text-google-textSecondary mb-1.5">カテゴリー</p>
+                <div id="sidebarCategories" class="space-y-1"></div>
+            </div>
+
+            <!-- Bottom Quick Share Card -->
+            <div class="mt-4 pt-3 border-t border-google-border px-1">
+                <button onclick="copyDiscordText()" class="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#5865F2]/10 hover:bg-[#5865F2]/15 active:bg-[#5865F2]/20 text-[#4752C4] text-xs font-bold transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">content_copy</span>
+                    Discord用テキストをコピー
+                </button>
+            </div>
+        </aside>
+
+        <!-- ==================== MAIN CONTENT AREA ==================== -->
+        <main class="flex-1 p-3.5 sm:p-6 lg:p-8 main-safe-bottom max-w-5xl w-full mx-auto min-w-0">
+
+            <!-- Progress Summary Card (Google Material Card) -->
+            <section class="bg-white rounded-2xl border border-google-border p-4 sm:p-5 mb-4 sm:mb-6 shadow-2xs">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 id="currentViewTitle" class="text-base sm:text-lg font-medium text-google-text truncate">すべてのタスク</h2>
+                            <span id="activeFilterBadge" class="hidden text-xs bg-google-blueLight text-google-blue px-2.5 py-0.5 rounded-full font-medium"></span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-google-textSecondary mt-0.5">
+                            サーバー進捗：<span id="progressStatsText" class="font-medium text-google-text">0 / 0 完了</span>
+                        </p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span id="progressPercentage" class="text-xl sm:text-2xl font-bold text-google-blue leading-none">0%</span>
+                        <span class="text-[11px] text-google-textSecondary block mt-0.5">達成率</span>
+                    </div>
+                </div>
+
+                <!-- Google Multi-tone Progress Bar -->
+                <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden flex">
+                    <div id="progressBarFill" class="h-full bg-google-green transition-all duration-500 ease-out rounded-full" style="width: 0%"></div>
+                </div>
+
+                <!-- Quick Summary Pills & Controls -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mt-3.5 pt-3 border-t border-gray-100 text-xs text-google-textSecondary">
+                    <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-google-blue"></span>
+                            残り: <strong id="summaryRemaining" class="text-google-text">0</strong>件
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-google-green"></span>
+                            完了: <strong id="summaryCompleted" class="text-google-text">0</strong>件
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-google-red"></span>
+                            最優先: <strong id="summaryHigh" class="text-google-text">0</strong>件
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2 self-end sm:self-center">
+                        <select id="assigneeFilterSelect" onchange="setAssigneeFilter(this.value)" aria-label="担当者で絞り込み" class="bg-gray-50 border border-google-border rounded-lg px-2.5 py-1.5 text-xs text-google-text focus:outline-none focus:border-google-blue">
+                            <option value="all">担当者: 全員</option>
+                        </select>
+                        <select id="sortSelect" onchange="renderTasks()" aria-label="並び替え" class="bg-gray-50 border border-google-border rounded-lg px-2.5 py-1.5 text-xs text-google-text focus:outline-none focus:border-google-blue">
+                            <option value="newest">新しい順</option>
+                            <option value="priority">優先度が高い順</option>
+                            <option value="category">カテゴリー順</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task List Container -->
+            <div id="taskListContainer" class="space-y-3">
+                <!-- Tasks rendered dynamically here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden bg-white rounded-2xl border border-google-border p-8 sm:p-10 text-center my-4">
+                <div class="w-16 h-16 rounded-full bg-google-blueLight text-google-blue flex items-center justify-center mx-auto mb-4">
+                    <span class="material-symbols-outlined text-[32px]">inventory_2</span>
+                </div>
+                <h3 class="text-base font-medium text-google-text mb-1">該当するタスクが見つかりません</h3>
+                <p class="text-sm text-google-textSecondary mb-5">検索条件を変更するか、新しいマイクラの目標を追加しましょう。</p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="resetFilters()" class="min-h-[44px] px-5 py-2 rounded-full border border-google-border text-sm font-medium text-google-text hover:bg-gray-50 transition-colors">
+                        フィルターをリセット
+                    </button>
+                    <button onclick="openTaskModal()" class="min-h-[44px] px-5 py-2 rounded-full bg-google-blue text-white text-sm font-medium hover:bg-google-blueHover transition-colors">
+                        + タスクを追加
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ==================== MOBILE FLOATING ACTION BUTTON (FAB) ==================== -->
+    <button onclick="openTaskModal()" class="sm:hidden fixed fab-safe z-30 h-14 px-5 rounded-2xl bg-google-blue hover:bg-google-blueHover text-white shadow-google-fab flex items-center justify-center gap-2 active:scale-95 transition-all" aria-label="タスクを追加">
+        <span class="material-symbols-outlined text-[24px]">add</span>
+        <span class="text-sm font-medium">タスク追加</span>
+    </button>
+
+    <!-- ==================== TASK ADD / EDIT MODAL (Bottom Sheet on Mobile) ==================== -->
+    <div id="taskModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center sm:p-4">
+        <div class="modal-backdrop fixed inset-0 bg-black/50" onclick="closeTaskModal()"></div>
+        <div class="modal-panel relative bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border-t sm:border border-google-border z-10 modal-sheet-safe sm:pb-0">
+            
+            <!-- Mobile Bottom Sheet Drag Handle -->
+            <div class="sm:hidden flex justify-center pt-3 pb-1">
+                <div class="w-10 h-1 rounded-full bg-gray-300"></div>
+            </div>
+
+            <!-- Modal Header -->
+            <div class="sticky top-0 bg-white px-5 sm:px-6 py-3 sm:py-4 border-b border-google-border flex items-center justify-between z-10">
+                <h3 id="taskModalTitle" class="text-lg font-medium text-google-text">新しいタスクを追加</h3>
+                <button onclick="closeTaskModal()" class="touch-target flex items-center justify-center rounded-full hover:bg-gray-100 text-google-textSecondary transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="taskForm" onsubmit="handleTaskSubmit(event)" class="p-5 sm:p-6 space-y-4">
+                <input type="hidden" id="taskId">
+
+                <!-- Title -->
+                <div>
+                    <label for="taskTitle" class="block text-xs font-medium text-google-textSecondary mb-1.5">タスク名 <span class="text-google-red">*</span></label>
+                    <input type="text" id="taskTitle" required placeholder="例：拠点の倉庫自動仕分け機づくり" 
+                        class="w-full px-3.5 py-3 rounded-xl border border-google-border text-google-text focus:outline-none focus:border-google-blue focus:ring-2 focus:ring-google-blue/20 transition-all">
+                </div>
+
+                <!-- Category & Priority Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="taskCategory" class="block text-xs font-medium text-google-textSecondary mb-1.5">カテゴリー</label>
+                        <select id="taskCategory" class="w-full px-3.5 py-3 rounded-xl border border-google-border text-google-text bg-white focus:outline-none focus:border-google-blue">
+                            <option value="建築">🏠 建築</option>
+                            <option value="採掘・資源">⛏️ 採掘・資源</option>
+                            <option value="ネザー・エンド">🔥 ネザー・エンド</option>
+                            <option value="自動装置">⚙️ 自動装置</option>
+                            <option value="整地・インフラ">🛤️ 整地・インフラ</option>
+                            <option value="冒険・探索">🧭 冒険・探索</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="taskPriority" class="block text-xs font-medium text-google-textSecondary mb-1.5">優先度</label>
+                        <select id="taskPriority" class="w-full px-3.5 py-3 rounded-xl border border-google-border text-google-text bg-white focus:outline-none focus:border-google-blue">
+                            <option value="high">🔴 高（最優先）</option>
+                            <option value="medium" selected>🟡 中（通常）</option>
+                            <option value="low">🟢 低（いつでも）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Assignee -->
+                <div>
+                    <label for="taskAssignee" class="block text-xs font-medium text-google-textSecondary mb-1.5">担当者（プレイヤー名）</label>
+                    <div class="relative">
+                        <span class="material-symbols-outlined text-[20px] text-google-textSecondary absolute left-3.5 top-1/2 -translate-y-1/2">person</span>
+                        <input type="text" id="taskAssignee" placeholder="例：Steve, Alex, 全員" 
+                            class="w-full pl-10 pr-3.5 py-3 rounded-xl border border-google-border text-google-text focus:outline-none focus:border-google-blue focus:ring-2 focus:ring-google-blue/20 transition-all">
+                    </div>
+                </div>
+
+                <!-- Coordinates (X / Y / Z) -->
+                <div class="bg-[#F8F9FA] p-3.5 rounded-2xl border border-google-border">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-medium text-google-text flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[18px] text-google-green">explore</span>
+                            座標メモ（任意）
+                        </label>
+                        <span class="text-[11px] text-google-textSecondary">タップで /tp コピー</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label for="coordX" class="block text-[11px] text-google-textSecondary mb-1 text-center font-mono">X</label>
+                            <input type="number" inputmode="numeric" id="coordX" placeholder="120" class="w-full px-2 py-2.5 rounded-xl border border-google-border bg-white font-mono text-center focus:outline-none focus:border-google-blue">
+                        </div>
+                        <div>
+                            <label for="coordY" class="block text-[11px] text-google-textSecondary mb-1 text-center font-mono">Y</label>
+                            <input type="number" inputmode="numeric" id="coordY" placeholder="64" class="w-full px-2 py-2.5 rounded-xl border border-google-border bg-white font-mono text-center focus:outline-none focus:border-google-blue">
+                        </div>
+                        <div>
+                            <label for="coordZ" class="block text-[11px] text-google-textSecondary mb-1 text-center font-mono">Z</label>
+                            <input type="number" inputmode="numeric" id="coordZ" placeholder="-300" class="w-full px-2 py-2.5 rounded-xl border border-google-border bg-white font-mono text-center focus:outline-none focus:border-google-blue">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description / Memo -->
+                <div>
+                    <label for="taskDescription" class="block text-xs font-medium text-google-textSecondary mb-1.5">詳細メモ・必要素材</label>
+                    <textarea id="taskDescription" rows="3" placeholder="必要なブロック数、注意点、参考メモなど..." 
+                        class="w-full px-3.5 py-3 rounded-xl border border-google-border text-google-text focus:outline-none focus:border-google-blue focus:ring-2 focus:ring-google-blue/20 transition-all"></textarea>
+                </div>
+
+                <!-- Modal Footer Buttons -->
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-google-border">
+                    <button type="button" onclick="closeTaskModal()" class="min-h-[44px] px-5 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                        キャンセル
+                    </button>
+                    <button type="submit" class="min-h-[44px] px-6 py-2.5 rounded-full text-sm font-medium bg-google-blue hover:bg-google-blueHover text-white shadow-2xs transition-colors">
+                        保存する
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== SHARE / EXPORT / IMPORT MODAL (Bottom Sheet on Mobile) ==================== -->
+    <div id="shareModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center sm:p-4">
+        <div class="modal-backdrop fixed inset-0 bg-black/50" onclick="closeShareModal()"></div>
+        <div class="modal-panel relative bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border-t sm:border border-google-border z-10 modal-sheet-safe sm:pb-0">
+            
+            <!-- Mobile Bottom Sheet Drag Handle -->
+            <div class="sm:hidden flex justify-center pt-3 pb-1">
+                <div class="w-10 h-1 rounded-full bg-gray-300"></div>
+            </div>
+
+            <div class="sticky top-0 bg-white px-5 sm:px-6 py-3 sm:py-4 border-b border-google-border flex items-center justify-between z-10">
+                <h3 class="text-lg font-medium text-google-text flex items-center gap-2">
+                    <span class="material-symbols-outlined text-google-blue">share</span>
+                    共有・データ管理
+                </h3>
+                <button onclick="closeShareModal()" class="touch-target flex items-center justify-center rounded-full hover:bg-gray-100 text-google-textSecondary">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5">
+                <!-- 1. Discord / Chat Share -->
+                <div>
+                    <h4 class="text-sm font-medium text-google-text mb-1">1. Discord・チャット貼り付け用テキスト</h4>
+                    <p class="text-xs text-google-textSecondary mb-2.5">現在のリストを整形してコピーし、LINEやDiscordにそのまま貼り付けられます。</p>
+                    <textarea id="discordPreviewText" readonly rows="4" class="w-full p-3 rounded-xl bg-[#F8F9FA] border border-google-border text-xs font-mono text-google-text focus:outline-none mb-2.5"></textarea>
+                    <button onclick="copyDiscordText()" class="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-google-blue hover:bg-google-blueHover text-white text-sm font-medium transition-colors">
+                        <span class="material-symbols-outlined text-[18px]">content_copy</span>
+                        共有用テキストをコピー
+                    </button>
+                </div>
+
+                <div class="border-t border-google-border"></div>
+
+                <!-- 2. JSON Export / Import -->
+                <div>
+                    <h4 class="text-sm font-medium text-google-text mb-1">2. JSONデータで引き継ぎ（保存 / 読込）</h4>
+                    <p class="text-xs text-google-textSecondary mb-3">他のプレイヤーにJSONファイルを共有して、タスクリストをそのまま読み込めます。</p>
+                    
+                    <div class="grid grid-cols-2 gap-2.5 mb-3">
+                        <button onclick="downloadJsonFile()" class="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-google-border hover:bg-gray-50 active:bg-gray-100 text-sm font-medium text-google-text transition-colors">
+                            <span class="material-symbols-outlined text-[18px] text-google-green">download</span>
+                            JSONを保存
+                        </button>
+                        <label class="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-google-border hover:bg-gray-50 active:bg-gray-100 text-sm font-medium text-google-text cursor-pointer transition-colors">
+                            <span class="material-symbols-outlined text-[18px] text-google-blue">upload_file</span>
+                            JSONを読込
+                            <input type="file" id="jsonFileInput" accept=".json" class="hidden" onchange="importJsonFile(event)">
+                        </label>
+                    </div>
+
+                    <details class="text-xs">
+                        <summary class="cursor-pointer text-google-blue hover:underline font-medium py-1.5">JSONテキストを直接貼り付けて読み込む</summary>
+                        <div class="mt-2 space-y-2">
+                            <textarea id="jsonPasteInput" rows="3" placeholder='[{"id": "...", "title": "..."}]' class="w-full p-2.5 rounded-xl border border-google-border font-mono focus:outline-none focus:border-google-blue"></textarea>
+                            <button onclick="importJsonFromText()" class="min-h-[40px] px-4 py-2 rounded-full bg-google-green text-white font-medium hover:opacity-90 transition-opacity">
+                                テキストから読み込む
+                            </button>
+                        </div>
+                    </details>
+                </div>
+
+                <div class="border-t border-google-border pt-4 flex flex-wrap items-center justify-between gap-2">
+                    <button onclick="openClearCompletedConfirm()" class="min-h-[40px] px-3 py-1.5 rounded-full text-xs text-google-textSecondary hover:bg-gray-100 font-medium flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+                        完了済みタスクを一括削除
+                    </button>
+                    <button onclick="openResetConfirmModal()" class="min-h-[40px] px-3 py-1.5 rounded-full text-xs text-google-red hover:bg-google-redLight font-medium">
+                        初期サンプルに戻す
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CUSTOM CONFIRMATION MODAL (No window.confirm) ==================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="modal-backdrop fixed inset-0 bg-black/50" onclick="closeConfirmModal()"></div>
+        <div class="modal-panel relative bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-google-border z-10">
+            <h3 id="confirmModalTitle" class="text-base font-medium text-google-text mb-2">確認</h3>
+            <p id="confirmModalMessage" class="text-sm text-google-textSecondary mb-6">この操作を実行してもよろしいですか？</p>
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="min-h-[44px] px-4 py-2 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                    キャンセル
+                </button>
+                <button id="confirmModalActionBtn" class="min-h-[44px] px-5 py-2 rounded-full text-sm font-medium bg-google-red text-white hover:opacity-90 transition-opacity">
+                    削除する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GOOGLE MATERIAL SNACKBAR / TOAST ==================== -->
+    <div id="toastContainer" class="fixed toast-safe left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        // --- Constants & Configuration ---
+        const STORAGE_KEY = 'mc_shared_todo_tasks_v1';
+
+        const CATEGORIES = [
+            { id: '建築', label: '建築', icon: 'home_work', color: 'text-[#1A73E8]', bg: 'bg-[#E8F0FE]', border: 'border-blue-200' },
+            { id: '採掘・資源', label: '採掘・資源', icon: 'hardware', color: 'text-amber-800', bg: 'bg-[#FEF7E0]', border: 'border-amber-200' },
+            { id: 'ネザー・エンド', label: 'ネザー・エンド', icon: 'local_fire_department', color: 'text-[#D93025]', bg: 'bg-[#FCE8E6]', border: 'border-red-200' },
+            { id: '自動装置', label: '自動装置', icon: 'precision_manufacturing', color: 'text-[#9334E6]', bg: 'bg-purple-50', border: 'border-purple-200' },
+            { id: '整地・インフラ', label: '整地・インフラ', icon: 'add_road', color: 'text-[#1E8E3E]', bg: 'bg-[#E6F4EA]', border: 'border-green-200' },
+            { id: '冒険・探索', label: '冒険・探索', icon: 'explore', color: 'text-teal-700', bg: 'bg-teal-50', border: 'border-teal-200' }
+        ];
+
+        const PRIORITY_MAP = {
+            high: { label: '優先度：高', badgeClass: 'bg-google-redLight text-google-red border-red-200', dotClass: 'bg-google-red', weight: 3 },
+            medium: { label: '優先度：中', badgeClass: 'bg-google-yellowLight text-amber-800 border-amber-200', dotClass: 'bg-google-yellow', weight: 2 },
+            low: { label: '優先度：低', badgeClass: 'bg-google-greenLight text-google-green border-green-200', dotClass: 'bg-google-green', weight: 1 }
+        };
+
+        // Initial Realistic Minecraft Sample Data
+        const INITIAL_SAMPLE_TASKS = [
+            {
+                id: 'mc-task-1',
+                title: '拠点の倉庫自動仕分け機づくり',
+                description: '鉱石・木材・石材・モブドロップ品ごとにラージチェストを並べてホッパーで自動仕分け。額縁とアイテムラベルも設置する。',
+                category: '自動装置',
+                priority: 'high',
+                assignee: 'Alex',
+                coords: { x: 15, y: 65, z: 24 },
+                completed: false,
+                createdAt: Date.now() - 100000
+            },
+            {
+                id: 'mc-task-2',
+                title: 'ネザー通路の氷ボート整備（要塞〜拠点間）',
+                description: '天井Y=118付近に安全通路を掘り、青氷を1マスおきに敷設。ガスト湧き潰しのために下付きハーフブロックを使うこと。',
+                category: 'ネザー・エンド',
+                priority: 'high',
+                assignee: 'Steve',
+                coords: { x: 42, y: 118, z: -115 },
+                completed: false,
+                createdAt: Date.now() - 200000
+            },
+            {
+                id: 'mc-task-3',
+                title: 'エンドラ討伐用のポーション＆装備準備',
+                description: '低速落下のポーション（延長）×6本、力のポーション×4本、エンダーパール、水バケツ、かぼちゃ頭を全員分用意する。',
+                category: '冒険・探索',
+                priority: 'high',
+                assignee: '全員',
+                coords: { x: -420, y: 34, z: 890 },
+                completed: false,
+                createdAt: Date.now() - 300000
+            },
+            {
+                id: 'mc-task-4',
+                title: '村人交易所の拡張（修繕＆効率強化V司書ガチャ）',
+                description: '書見台を置いて修繕と効率強化Vの司書を厳選する。エメラルド確保用に棒取引の矢師も4人追加。',
+                category: '建築',
+                priority: 'medium',
+                assignee: 'Mina',
+                coords: { x: 85, y: 64, z: -40 },
+                completed: false,
+                createdAt: Date.now() - 400000
+            },
+            {
+                id: 'mc-task-5',
+                title: '地下Y=-58のブランチマイニング場と鉄道開通',
+                description: 'ダイヤモンドと深層岩レッドストーン確保のため、メイン通路を北側に200マス延長。パワードレールで拠点と直結済み。',
+                category: '採掘・資源',
+                priority: 'low',
+                assignee: 'Kenji',
+                coords: { x: -85, y: -58, z: 210 },
+                completed: true,
+                createdAt: Date.now() - 500000
+            }
+        ];
+
+        // --- State ---
+        let tasks = [];
+        let filterState = {
+            status: 'all',      // 'all' | 'active' | 'completed'
+            priority: 'all',    // 'all' | 'high'
+            category: 'all',    // 'all' | category id
+            assignee: 'all',    // 'all' | assignee name
+            search: ''
+        };
+        let pendingConfirmAction = null;
+
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTasks();
+            renderCategoryNavigation();
+            setupSearchListeners();
+            renderTasks();
+        });
+
+        function loadTasks() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        tasks = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to parse tasks from localStorage:', e);
+            }
+            tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
+            saveTasks();
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            } catch (e) {
+                showToast('データの保存に失敗しました', 'error');
+            }
+        }
+
+        // --- Navigation & Filtering ---
+        function renderCategoryNavigation() {
+            const sidebarContainer = document.getElementById('sidebarCategories');
+            const mobileContainer = document.getElementById('mobileCategoryChips');
+
+            sidebarContainer.innerHTML = CATEGORIES.map(cat => `
+                <button onclick="setFilter('category', '${cat.id}')" data-nav-category="${cat.id}" 
+                    class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                    <span class="flex items-center gap-3 truncate">
+                        <span class="material-symbols-outlined text-[20px] ${cat.color}">${cat.icon}</span>
+                        <span class="truncate">${cat.label}</span>
+                    </span>
+                    <span id="cat-count-${cat.id}" class="text-xs font-medium ml-2">0</span>
+                </button>
+            `).join('');
+
+            mobileContainer.innerHTML = CATEGORIES.map(cat => `
+                <button onclick="setFilter('category', '${cat.id}')" data-mobile-cat="${cat.id}"
+                    class="mobile-cat-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors">
+                    ${cat.label}
+                </button>
+            `).join('');
+        }
+
+        function setFilter(type, value) {
+            if (type === 'status') {
+                filterState.status = value;
+                filterState.priority = 'all';
+                filterState.category = 'all';
+            } else if (type === 'priority') {
+                filterState.priority = value;
+                filterState.status = 'all';
+                filterState.category = 'all';
+            } else if (type === 'category') {
+                filterState.category = (filterState.category === value) ? 'all' : value;
+                filterState.status = 'all';
+                filterState.priority = 'all';
+            }
+            closeMobileSidebar();
+            updateActiveNavStyles();
+            renderTasks();
+        }
+
+        function setAssigneeFilter(value) {
+            filterState.assignee = value;
+            updateActiveNavStyles();
+            renderTasks();
+        }
+
+        function resetFilters() {
+            filterState = { status: 'all', priority: 'all', category: 'all', assignee: 'all', search: '' };
+            document.getElementById('searchInput').value = '';
+            document.getElementById('mobileSearchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('mobileClearSearchBtn').classList.add('hidden');
+            document.getElementById('assigneeFilterSelect').value = 'all';
+            closeMobileSearch();
+            updateActiveNavStyles();
+            renderTasks();
+        }
+
+        function updateActiveNavStyles() {
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-google-blueLight', 'text-google-blue');
+                el.classList.add('text-google-textSecondary', 'hover:bg-gray-100');
+            });
+
+            let activeEl = null;
+            let viewTitle = 'すべてのタスク';
+            let filterBadge = '';
+
+            if (filterState.category !== 'all') {
+                activeEl = document.querySelector(`[data-nav-category="${filterState.category}"]`);
+                viewTitle = `カテゴリー：${filterState.category}`;
+                filterBadge = filterState.category;
+            } else if (filterState.priority === 'high') {
+                activeEl = document.querySelector(`[data-nav-priority="high"]`);
+                viewTitle = '優先度：高のタスク';
+                filterBadge = '優先度：高';
+            } else {
+                activeEl = document.querySelector(`[data-nav-status="${filterState.status}"]`);
+                if (filterState.status === 'active') { viewTitle = '未完了のタスク'; filterBadge = '未完了'; }
+                if (filterState.status === 'completed') { viewTitle = '完了済みのタスク'; filterBadge = '完了済み'; }
+            }
+
+            if (activeEl) {
+                activeEl.classList.add('bg-google-blueLight', 'text-google-blue');
+                activeEl.classList.remove('text-google-textSecondary', 'hover:bg-gray-100');
+            }
+
+            document.getElementById('currentViewTitle').textContent = viewTitle;
+            const badgeEl = document.getElementById('activeFilterBadge');
+            if (filterBadge) {
+                badgeEl.textContent = filterBadge;
+                badgeEl.classList.remove('hidden');
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+
+            // Update Mobile Chips
+            document.querySelectorAll('.mobile-chip').forEach(btn => {
+                const f = btn.getAttribute('data-mobile-filter');
+                const isActive = (filterState.category === 'all') && (
+                    (f === 'high' && filterState.priority === 'high') ||
+                    (f !== 'high' && filterState.priority === 'all' && filterState.status === f)
+                );
+                btn.className = isActive
+                    ? 'mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-google-blueLight text-google-blue transition-colors flex items-center gap-1.5'
+                    : 'mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors flex items-center gap-1.5';
+            });
+
+            document.querySelectorAll('.mobile-cat-chip').forEach(btn => {
+                const cat = btn.getAttribute('data-mobile-cat');
+                const isActive = filterState.category === cat;
+                btn.className = isActive
+                    ? 'mobile-cat-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-google-blueLight text-google-blue transition-colors'
+                    : 'mobile-cat-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors';
+            });
+        }
+
+        // Mobile Chip Click Wiring
+        document.querySelectorAll('.mobile-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const f = btn.getAttribute('data-mobile-filter');
+                if (f === 'high') setFilter('priority', 'high');
+                else setFilter('status', f);
+            });
+        });
+
+        // Mobile Expandable Search Bar Controls
+        function openMobileSearch() {
+            document.getElementById('headerNormalRow').classList.add('hidden');
+            document.getElementById('headerMobileSearchRow').classList.remove('hidden');
+            const mInput = document.getElementById('mobileSearchInput');
+            mInput.value = filterState.search;
+            if (filterState.search) {
+                document.getElementById('mobileClearSearchBtn').classList.remove('hidden');
+            }
+            setTimeout(() => mInput.focus(), 50);
+        }
+
+        function closeMobileSearch() {
+            document.getElementById('headerMobileSearchRow').classList.add('hidden');
+            document.getElementById('headerNormalRow').classList.remove('hidden');
+        }
+
+        function setupSearchListeners() {
+            const desktopInput = document.getElementById('searchInput');
+            const desktopClear = document.getElementById('clearSearchBtn');
+            const mobileInput = document.getElementById('mobileSearchInput');
+            const mobileClear = document.getElementById('mobileClearSearchBtn');
+
+            const syncSearch = (val) => {
+                filterState.search = val.trim().toLowerCase();
+                desktopInput.value = val;
+                mobileInput.value = val;
+                desktopClear.classList.toggle('hidden', val.length === 0);
+                mobileClear.classList.toggle('hidden', val.length === 0);
+                renderTasks();
+            };
+
+            desktopInput.addEventListener('input', (e) => syncSearch(e.target.value));
+            mobileInput.addEventListener('input', (e) => syncSearch(e.target.value));
+
+            desktopClear.addEventListener('click', () => {
+                syncSearch('');
+                desktopInput.focus();
+            });
+            mobileClear.addEventListener('click', () => {
+                syncSearch('');
+                mobileInput.focus();
+            });
+        }
+
+        // --- Rendering Tasks & Progress ---
+        function renderTasks() {
+            updateStatsAndCounts();
+            updateAssigneeDropdown();
+
+            const sortMode = document.getElementById('sortSelect').value;
+
+            let filtered = tasks.filter(task => {
+                if (filterState.status === 'active' && task.completed) return false;
+                if (filterState.status === 'completed' && !task.completed) return false;
+                if (filterState.priority === 'high' && task.priority !== 'high') return false;
+                if (filterState.category !== 'all' && task.category !== filterState.category) return false;
+                if (filterState.assignee !== 'all' && (task.assignee || '未設定') !== filterState.assignee) return false;
+
+                if (filterState.search) {
+                    const q = filterState.search;
+                    const inTitle = task.title.toLowerCase().includes(q);
+                    const inDesc = (task.description || '').toLowerCase().includes(q);
+                    const inAssignee = (task.assignee || '').toLowerCase().includes(q);
+                    const inCat = (task.category || '').toLowerCase().includes(q);
+                    if (!inTitle && !inDesc && !inAssignee && !inCat) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                if (a.completed !== b.completed) {
+                    return a.completed ? 1 : -1;
+                }
+                if (sortMode === 'priority') {
+                    const diff = PRIORITY_MAP[b.priority].weight - PRIORITY_MAP[a.priority].weight;
+                    if (diff !== 0) return diff;
+                } else if (sortMode === 'category') {
+                    const diff = a.category.localeCompare(b.category, 'ja');
+                    if (diff !== 0) return diff;
+                }
+                return b.createdAt - a.createdAt;
+            });
+
+            const container = document.getElementById('taskListContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            container.innerHTML = filtered.map(task => createTaskCardHTML(task)).join('');
+        }
+
+        function createTaskCardHTML(task) {
+            const catObj = CATEGORIES.find(c => c.id === task.category) || CATEGORIES[0];
+            const prioObj = PRIORITY_MAP[task.priority] || PRIORITY_MAP.medium;
+            const hasCoords = task.coords && (task.coords.x !== '' && task.coords.x !== null && task.coords.x !== undefined ||
+                                              task.coords.y !== '' && task.coords.y !== null && task.coords.y !== undefined ||
+                                              task.coords.z !== '' && task.coords.z !== null && task.coords.z !== undefined);
+
+            const cx = hasCoords && task.coords.x !== '' && task.coords.x !== null ? task.coords.x : '~';
+            const cy = hasCoords && task.coords.y !== '' && task.coords.y !== null ? task.coords.y : '~';
+            const cz = hasCoords && task.coords.z !== '' && task.coords.z !== null ? task.coords.z : '~';
+
+            const coordDisplay = `X:${cx} Y:${cy} Z:${cz}`;
+            const tpCommand = `/tp ${cx} ${cy} ${cz}`;
+
+            return `
+                <article class="group bg-white rounded-2xl border ${task.completed ? 'border-gray-200 bg-gray-50/70' : 'border-google-border hover:shadow-google-card'} p-3.5 sm:p-5 transition-all">
+                    <div class="flex items-start gap-2 sm:gap-3.5">
+                        <!-- 44px Touch Target Material Checkbox -->
+                        <button onclick="toggleTaskComplete('${task.id}')" 
+                            class="touch-target -ml-1.5 -mt-1 rounded-full flex items-center justify-center shrink-0 transition-colors ${task.completed ? 'text-google-green' : 'text-google-textSecondary hover:text-google-blue active:bg-google-blueLight'}"
+                            aria-label="${task.completed ? '未完了に戻す' : '完了にする'}">
+                            <span class="material-symbols-outlined ${task.completed ? 'material-symbols-filled' : ''} text-[26px]">
+                                ${task.completed ? 'check_circle' : 'radio_button_unchecked'}
+                            </span>
+                        </button>
+
+                        <!-- Main Task Content -->
+                        <div class="flex-1 min-w-0 pt-0.5">
+                            <!-- Top Meta Badges -->
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium border ${catObj.bg} ${catObj.color} ${catObj.border}">
+                                    <span class="material-symbols-outlined text-[14px]">${catObj.icon}</span>
+                                    ${escapeHTML(catObj.label)}
+                                </span>
+
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium border ${prioObj.badgeClass}">
+                                    <span class="w-1.5 h-1.5 rounded-full ${prioObj.dotClass}"></span>
+                                    ${prioObj.label}
+                                </span>
+
+                                ${task.assignee ? `
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-gray-100 text-google-textSecondary">
+                                        <span class="material-symbols-outlined text-[14px]">person</span>
+                                        ${escapeHTML(task.assignee)}
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            <!-- Task Title -->
+                            <h3 class="text-[15px] sm:text-[17px] font-medium leading-snug break-words ${task.completed ? 'line-through text-google-textSecondary' : 'text-google-text'}">
+                                ${escapeHTML(task.title)}
+                            </h3>
+
+                            <!-- Description / Memo -->
+                            ${task.description ? `
+                                <p class="mt-1.5 text-xs sm:text-sm text-google-textSecondary whitespace-pre-line leading-relaxed break-words ${task.completed ? 'opacity-75' : ''}">
+                                    ${escapeHTML(task.description)}
+                                </p>
+                            ` : ''}
+
+                            <!-- Bottom Action Row: Coordinates & Mobile/Desktop Edit-Delete -->
+                            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    ${hasCoords ? `
+                                        <button onclick="copyCoordinates('${escapeHTML(tpCommand)}', '${escapeHTML(coordDisplay)}')" 
+                                            class="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F1F3F4] hover:bg-google-blueLight active:bg-google-blueLight text-google-text hover:text-google-blue border border-transparent hover:border-blue-200 text-xs font-mono transition-colors"
+                                            title="クリックで「${escapeHTML(tpCommand)}」をコピー">
+                                            <span class="material-symbols-outlined text-[16px] text-google-green">location_on</span>
+                                            <span>${escapeHTML(coordDisplay)}</span>
+                                            <span class="text-[10px] bg-white px-1.5 py-0.5 rounded text-google-textSecondary border border-gray-200 ml-0.5">/tpコピー</span>
+                                        </button>
+                                    ` : ''}
+                                </div>
+
+                                <div class="flex items-center gap-0.5 ml-auto">
+                                    <button onclick="openTaskModal('${task.id}')" class="touch-target flex items-center justify-center rounded-full text-google-textSecondary hover:text-google-blue active:bg-google-blueLight transition-colors" title="編集" aria-label="編集">
+                                        <span class="material-symbols-outlined text-[20px]">edit</span>
+                                    </button>
+                                    <button onclick="confirmDeleteTask('${task.id}')" class="touch-target flex items-center justify-center rounded-full text-google-textSecondary hover:text-google-red active:bg-google-redLight transition-colors" title="削除" aria-label="削除">
+                                        <span class="material-symbols-outlined text-[20px]">delete</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function updateStatsAndCounts() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const active = total - completed;
+            const highActive = tasks.filter(t => !t.completed && t.priority === 'high').length;
+            const highAll = tasks.filter(t => t.priority === 'high').length;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            document.getElementById('progressStatsText').textContent = `${completed} / ${total} 完了`;
+            document.getElementById('progressPercentage').textContent = `${percent}%`;
+            document.getElementById('progressBarFill').style.width = `${percent}%`;
+
+            document.getElementById('summaryRemaining').textContent = active;
+            document.getElementById('summaryCompleted').textContent = completed;
+            document.getElementById('summaryHigh').textContent = highActive;
+
+            document.getElementById('count-all').textContent = total;
+            document.getElementById('count-active').textContent = active;
+            document.getElementById('count-completed').textContent = completed;
+            document.getElementById('count-high').textContent = highAll;
+
+            CATEGORIES.forEach(cat => {
+                const countEl = document.getElementById(`cat-count-${cat.id}`);
+                if (countEl) {
+                    countEl.textContent = tasks.filter(t => t.category === cat.id).length;
+                }
+            });
+        }
+
+        function updateAssigneeDropdown() {
+            const select = document.getElementById('assigneeFilterSelect');
+            const currentVal = filterState.assignee;
+            const assignees = Array.from(new Set(tasks.map(t => (t.assignee || '').trim()).filter(Boolean)));
+            
+            select.innerHTML = `<option value="all">担当者: 全員</option>` +
+                assignees.map(name => `<option value="${escapeHTML(name)}">担当: ${escapeHTML(name)}</option>`).join('');
+            
+            if (assignees.includes(currentVal)) {
+                select.value = currentVal;
+            } else {
+                filterState.assignee = 'all';
+                select.value = 'all';
+            }
+        }
+
+        // --- Task CRUD Operations ---
+        function toggleTaskComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.completed = !task.completed;
+            saveTasks();
+            renderTasks();
+            if (task.completed) {
+                showToast(`「${task.title}」を完了にしました！`, 'success');
+            }
+        }
+
+        function openTaskModal(editId = null) {
+            const modal = document.getElementById('taskModal');
+            const titleEl = document.getElementById('taskModalTitle');
+            const form = document.getElementById('taskForm');
+            form.reset();
+
+            if (editId) {
+                const task = tasks.find(t => t.id === editId);
+                if (!task) return;
+                titleEl.textContent = 'タスクを編集';
+                document.getElementById('taskId').value = task.id;
+                document.getElementById('taskTitle').value = task.title;
+                document.getElementById('taskCategory').value = task.category;
+                document.getElementById('taskPriority').value = task.priority;
+                document.getElementById('taskAssignee').value = task.assignee || '';
+                document.getElementById('taskDescription').value = task.description || '';
+                document.getElementById('coordX').value = (task.coords && task.coords.x !== null) ? task.coords.x : '';
+                document.getElementById('coordY').value = (task.coords && task.coords.y !== null) ? task.coords.y : '';
+                document.getElementById('coordZ').value = (task.coords && task.coords.z !== null) ? task.coords.z : '';
+            } else {
+                titleEl.textContent = '新しいタスクを追加';
+                document.getElementById('taskId').value = '';
+                if (filterState.category !== 'all') {
+                    document.getElementById('taskCategory').value = filterState.category;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            if (window.innerWidth > 768) {
+                setTimeout(() => document.getElementById('taskTitle').focus(), 50);
+            }
+        }
+
+        function closeTaskModal() {
+            document.getElementById('taskModal').classList.add('hidden');
+        }
+
+        function handleTaskSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('taskId').value;
+            const title = document.getElementById('taskTitle').value.trim();
+            if (!title) return;
+
+            const category = document.getElementById('taskCategory').value;
+            const priority = document.getElementById('taskPriority').value;
+            const assignee = document.getElementById('taskAssignee').value.trim();
+            const description = document.getElementById('taskDescription').value.trim();
+
+            const rawX = document.getElementById('coordX').value.trim();
+            const rawY = document.getElementById('coordY').value.trim();
+            const rawZ = document.getElementById('coordZ').value.trim();
+
+            const coords = (rawX !== '' || rawY !== '' || rawZ !== '') ? {
+                x: rawX !== '' ? Number(rawX) : '',
+                y: rawY !== '' ? Number(rawY) : '',
+                z: rawZ !== '' ? Number(rawZ) : ''
+            } : null;
+
+            if (id) {
+                const index = tasks.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    tasks[index] = {
+                        ...tasks[index],
+                        title,
+                        category,
+                        priority,
+                        assignee,
+                        description,
+                        coords
+                    };
+                    showToast('タスクを更新しました');
+                }
+            } else {
+                const newTask = {
+                    id: 'mc-task-' + Date.now(),
+                    title,
+                    category,
+                    priority,
+                    assignee,
+                    description,
+                    coords,
+                    completed: false,
+                    createdAt: Date.now()
+                };
+                tasks.unshift(newTask);
+                showToast('新しいタスクを追加しました', 'success');
+            }
+
+            saveTasks();
+            closeTaskModal();
+            renderTasks();
+        }
+
+        // --- Custom Confirmation Modal Logic ---
+        function confirmDeleteTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            document.getElementById('confirmModalTitle').textContent = 'タスクの削除';
+            document.getElementById('confirmModalMessage').textContent = `「${task.title}」を削除してもよろしいですか？`;
+            const btn = document.getElementById('confirmModalActionBtn');
+            btn.textContent = '削除する';
+            btn.className = 'min-h-[44px] px-5 py-2 rounded-full text-sm font-medium bg-google-red text-white hover:opacity-90 transition-opacity';
+
+            pendingConfirmAction = () => {
+                tasks = tasks.filter(t => t.id !== id);
+                saveTasks();
+                renderTasks();
+                showToast('タスクを削除しました');
+            };
+
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function openClearCompletedConfirm() {
+            const completedCount = tasks.filter(t => t.completed).length;
+            if (completedCount === 0) {
+                showToast('削除できる完了済みタスクがありません');
+                return;
+            }
+            closeShareModal();
+            document.getElementById('confirmModalTitle').textContent = '完了済みタスクの一括削除';
+            document.getElementById('confirmModalMessage').textContent = `完了済みのタスク（${completedCount}件）をすべて削除しますか？`;
+            const btn = document.getElementById('confirmModalActionBtn');
+            btn.textContent = '一括削除する';
+            btn.className = 'min-h-[44px] px-5 py-2 rounded-full text-sm font-medium bg-google-red text-white hover:opacity-90 transition-opacity';
+
+            pendingConfirmAction = () => {
+                tasks = tasks.filter(t => !t.completed);
+                saveTasks();
+                renderTasks();
+                showToast(`${completedCount}件の完了済みタスクを削除しました`);
+            };
+
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function openResetConfirmModal() {
+            closeShareModal();
+            document.getElementById('confirmModalTitle').textContent = 'サンプルデータにリセット';
+            document.getElementById('confirmModalMessage').textContent = '現在のタスクをすべて消去し、初期サンプルデータに戻しますか？';
+            const btn = document.getElementById('confirmModalActionBtn');
+            btn.textContent = 'リセットする';
+            btn.className = 'min-h-[44px] px-5 py-2 rounded-full text-sm font-medium bg-google-blue text-white hover:bg-google-blueHover transition-colors';
+
+            pendingConfirmAction = () => {
+                tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
+                saveTasks();
+                resetFilters();
+                showToast('初期サンプルデータにリセットしました');
+            };
+
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmAction = null;
+        }
+
+        document.getElementById('confirmModalActionBtn').addEventListener('click', () => {
+            if (typeof pendingConfirmAction === 'function') {
+                pendingConfirmAction();
+            }
+            closeConfirmModal();
+        });
+
+        // --- Clipboard Utilities ---
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Copy failed:', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyCoordinates(tpCommand) {
+            copyTextToClipboard(tpCommand);
+            showToast(`座標をコピーしました（${tpCommand}）`, 'success');
+        }
+
+        // --- Share / Export / Import Features ---
+        function generateDiscordFormattedText() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            let lines = [
+                `⛏️ **【マイクラ サーバーやることリスト】**（達成率: ${percent}% | ${completed}/${total}完了）`,
+                ``
+            ];
+
+            const activeTasks = tasks.filter(t => !t.completed);
+            const completedTasks = tasks.filter(t => t.completed);
+
+            if (activeTasks.length > 0) {
+                lines.push(`📌 **未完了のタスク**`);
+                activeTasks.forEach(t => {
+                    const prioIcon = t.priority === 'high' ? '🔴' : (t.priority === 'medium' ? '🟡' : '🟢');
+                    const assigneeStr = t.assignee ? ` [担当: ${t.assignee}]` : '';
+                    let coordStr = '';
+                    if (t.coords && (t.coords.x !== '' || t.coords.y !== '' || t.coords.z !== '')) {
+                        const cx = t.coords.x !== '' ? t.coords.x : '~';
+                        const cy = t.coords.y !== '' ? t.coords.y : '~';
+                        const cz = t.coords.z !== '' ? t.coords.z : '~';
+                        coordStr = ` 📍(\`${cx}, ${cy}, ${cz}\`)`;
+                    }
+                    lines.push(`- [ ] ${prioIcon} **${t.title}** (${t.category})${assigneeStr}${coordStr}`);
+                });
+                lines.push(``);
+            }
+
+            if (completedTasks.length > 0) {
+                lines.push(`✅ **完了済み**`);
+                completedTasks.forEach(t => {
+                    lines.push(`- [x] ~~${t.title}~~`);
+                });
+            }
+
+            return lines.join('\n').trim();
+        }
+
+        function openShareModal() {
+            document.getElementById('discordPreviewText').value = generateDiscordFormattedText();
+            document.getElementById('jsonPasteInput').value = '';
+            document.getElementById('shareModal').classList.remove('hidden');
+        }
+
+        function closeShareModal() {
+            document.getElementById('shareModal').classList.add('hidden');
+        }
+
+        function copyDiscordText() {
+            const text = generateDiscordFormattedText();
+            copyTextToClipboard(text);
+            showToast('共有用テキストをコピーしました！', 'success');
+        }
+
+        function downloadJsonFile() {
+            const dataStr = JSON.stringify(tasks, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `minecraft-todo-${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('JSONファイルを保存しました');
+        }
+
+        function importJsonFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                processImportedJson(e.target.result);
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function importJsonFromText() {
+            const raw = document.getElementById('jsonPasteInput').value.trim();
+            if (!raw) {
+                showToast('JSONテキストを入力してください', 'error');
+                return;
+            }
+            processImportedJson(raw);
+        }
+
+        function processImportedJson(jsonString) {
+            try {
+                const parsed = JSON.parse(jsonString);
+                if (!Array.isArray(parsed)) {
+                    throw new Error('Invalid format');
+                }
+                const validTasks = parsed.filter(item => item && typeof item.title === 'string').map((item, idx) => ({
+                    id: item.id || `imported-${Date.now()}-${idx}`,
+                    title: item.title,
+                    description: item.description || '',
+                    category: CATEGORIES.some(c => c.id === item.category) ? item.category : CATEGORIES[0].id,
+                    priority: ['high', 'medium', 'low'].includes(item.priority) ? item.priority : 'medium',
+                    assignee: item.assignee || '',
+                    coords: item.coords || null,
+                    completed: Boolean(item.completed),
+                    createdAt: item.createdAt || (Date.now() - idx * 1000)
+                }));
+
+                if (validTasks.length === 0) {
+                    showToast('有効なタスクデータが見つかりませんでした', 'error');
+                    return;
+                }
+
+                tasks = validTasks;
+                saveTasks();
+                resetFilters();
+                closeShareModal();
+                showToast(`${validTasks.length}件のタスクを読み込みました！`, 'success');
+            } catch (e) {
+                showToast('JSONの形式が正しくありません', 'error');
+            }
+        }
+
+        // --- Mobile Sidebar Controls ---
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.remove('-translate-x-full');
+            document.getElementById('sidebarBackdrop').classList.remove('hidden');
+        });
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebarBackdrop').classList.add('hidden');
+        }
+
+        // --- Google Material Snackbar / Toast Notification ---
+        function showToast(message, type = 'default') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const iconHtml = type === 'success' 
+                ? `<span class="material-symbols-outlined text-[18px] text-green-400 shrink-0">check_circle</span>`
+                : type === 'error'
+                ? `<span class="material-symbols-outlined text-[18px] text-red-400 shrink-0">error</span>`
+                : `<span class="material-symbols-outlined text-[18px] text-blue-300 shrink-0">info</span>`;
+
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 bg-[#323232] text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg transform translate-y-2 opacity-0 transition-all duration-200 max-w-full';
+            toast.innerHTML = `${iconHtml}<span class="truncate">${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 200);
+            }, 3000);
+        }
+
+        // --- Security Helper ---
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
