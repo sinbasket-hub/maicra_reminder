@@ -144,6 +144,20 @@
         .modal-panel {
             transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s ease-out;
         }
+        /* Remote Real-time Update Highlight Animation */
+        @keyframes remoteUpdatePulse {
+            0% {
+                box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.45);
+                background-color: #E8F0FE;
+            }
+            100% {
+                box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3);
+                background-color: #FFFFFF;
+            }
+        }
+        .remote-updated-card {
+            animation: remoteUpdatePulse 1.6s cubic-bezier(0.2, 0, 0, 1);
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -152,7 +166,7 @@
     <header class="sticky top-0 z-30 bg-white border-b border-google-border header-safe flex flex-col justify-center">
         <!-- Standard Header Row -->
         <div id="headerNormalRow" class="px-2 sm:px-6 h-16 flex items-center justify-between gap-2">
-            <!-- Left: Menu Button & Logo -->
+            <!-- Left: Menu Button & Logo + Google Drive Style Cloud Sync Indicator -->
             <div class="flex items-center gap-1 sm:gap-3 min-w-0">
                 <button id="mobileMenuBtn" class="lg:hidden touch-target flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 text-google-textSecondary transition-colors shrink-0" aria-label="メニューを開く">
                     <span class="material-symbols-outlined">menu</span>
@@ -167,8 +181,16 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <h1 class="text-base sm:text-xl font-medium tracking-tight text-google-text leading-tight truncate">マイクラ やることリスト</h1>
-                        <p class="hidden sm:block text-[11px] text-google-textSecondary truncate">マルチサーバー共有タスクボード</p>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-xl font-medium tracking-tight text-google-text leading-tight truncate">マイクラ やることリスト</h1>
+                            <!-- Google Drive / Docs Style Real-Time Cloud Sync Badge -->
+                            <div id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-google-greenLight/80 border border-green-200/80 text-[11px] font-medium text-google-green shrink-0 transition-all" title="変更は自動的に保存され、他のプレイヤーにも即座に同期されます">
+                                <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-google-green animate-pulse"></span>
+                                <span id="syncStatusIcon" class="material-symbols-outlined text-[14px] hidden">cloud_sync</span>
+                                <span id="syncStatusText" class="hidden xs:inline sm:inline">同期済み</span>
+                            </div>
+                        </div>
+                        <p id="syncMetaSubtext" class="hidden sm:block text-[11px] text-google-textSecondary truncate">オートセーブ有効・リアルタイム共有中</p>
                     </div>
                 </div>
             </div>
@@ -401,7 +423,13 @@
 
             <!-- Modal Header -->
             <div class="sticky top-0 bg-white px-5 sm:px-6 py-3 sm:py-4 border-b border-google-border flex items-center justify-between z-10">
-                <h3 id="taskModalTitle" class="text-lg font-medium text-google-text">新しいタスクを追加</h3>
+                <div class="flex items-center gap-2.5">
+                    <h3 id="taskModalTitle" class="text-lg font-medium text-google-text">新しいタスクを追加</h3>
+                    <span id="modalAutosaveIndicator" class="hidden inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-google-blueLight text-google-blue">
+                        <span class="material-symbols-outlined text-[13px]">cloud_done</span>
+                        <span id="modalAutosaveText">自動保存オン</span>
+                    </span>
+                </div>
                 <button onclick="closeTaskModal()" class="touch-target flex items-center justify-center rounded-full hover:bg-gray-100 text-google-textSecondary transition-colors">
                     <span class="material-symbols-outlined">close</span>
                 </button>
@@ -485,13 +513,16 @@
                 </div>
 
                 <!-- Modal Footer Buttons -->
-                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-google-border">
-                    <button type="button" onclick="closeTaskModal()" class="min-h-[44px] px-5 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
-                        キャンセル
-                    </button>
-                    <button type="submit" class="min-h-[44px] px-6 py-2.5 rounded-full text-sm font-medium bg-google-blue hover:bg-google-blueHover text-white shadow-2xs transition-colors">
-                        保存する
-                    </button>
+                <div class="flex items-center justify-between gap-2.5 pt-3 border-t border-google-border">
+                    <span id="modalFooterHint" class="text-[11px] text-google-textSecondary">変更は自動保存され全員に即反映されます</span>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeTaskModal()" class="min-h-[44px] px-5 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                            閉じる
+                        </button>
+                        <button id="taskModalSubmitBtn" type="submit" class="min-h-[44px] px-6 py-2.5 rounded-full text-sm font-medium bg-google-blue hover:bg-google-blueHover text-white shadow-2xs transition-colors">
+                            追加する
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -592,11 +623,22 @@
     <!-- ==================== GOOGLE MATERIAL SNACKBAR / TOAST ==================== -->
     <div id="toastContainer" class="fixed toast-safe left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
 
-    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
-    <script>
-        // --- Constants & Configuration ---
-        const STORAGE_KEY = 'mc_shared_todo_tasks_v1';
+    <!-- ==================== JAVASCRIPT & REAL-TIME FIREBASE SYNC LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            writeBatch
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        // --- Constants & Configuration ---
         const CATEGORIES = [
             { id: '建築', label: '建築', icon: 'home_work', color: 'text-[#1A73E8]', bg: 'bg-[#E8F0FE]', border: 'border-blue-200' },
             { id: '採掘・資源', label: '採掘・資源', icon: 'hardware', color: 'text-amber-800', bg: 'bg-[#FEF7E0]', border: 'border-amber-200' },
@@ -671,49 +713,301 @@
             }
         ];
 
-        // --- State ---
+        // --- App State ---
         let tasks = [];
         let filterState = {
-            status: 'all',      // 'all' | 'active' | 'completed'
-            priority: 'all',    // 'all' | 'high'
-            category: 'all',    // 'all' | category id
-            assignee: 'all',    // 'all' | assignee name
+            status: 'all',
+            priority: 'all',
+            category: 'all',
+            assignee: 'all',
             search: ''
         };
         let pendingConfirmAction = null;
 
-        // --- Initialization ---
-        window.addEventListener('DOMContentLoaded', () => {
-            loadTasks();
-            renderCategoryNavigation();
-            setupSearchListeners();
-            renderTasks();
-        });
+        // --- Cloud Sync & Autosave State ---
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let isCloudReady = false;
+        let isInitialSnapshotLoaded = false;
+        let unsubscribeTasks = null;
+        let modalAutosaveTimer = null;
+        let lastRemoteToastTime = 0;
+        const clientSessionId = 'sess-' + Math.random().toString(36).slice(2, 10);
+        const recentlyUpdatedIds = new Set();
 
-        function loadTasks() {
+        // --- Sync Status UI Controller ---
+        function setSyncStatus(state, subtext = '') {
+            const badge = document.getElementById('syncStatusBadge');
+            const dot = document.getElementById('syncStatusDot');
+            const icon = document.getElementById('syncStatusIcon');
+            const text = document.getElementById('syncStatusText');
+            const sub = document.getElementById('syncMetaSubtext');
+
+            if (!badge) return;
+
+            if (state === 'connecting') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gray-100 border border-gray-200 text-[11px] font-medium text-google-textSecondary shrink-0 transition-all';
+                dot.className = 'w-2 h-2 rounded-full bg-gray-400 animate-ping';
+                dot.classList.remove('hidden');
+                icon.classList.add('hidden');
+                text.textContent = '接続中...';
+                if (subtext) sub.textContent = subtext;
+            } else if (state === 'saving') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-google-blueLight border border-blue-200 text-[11px] font-medium text-google-blue shrink-0 transition-all';
+                dot.classList.add('hidden');
+                icon.classList.remove('hidden');
+                icon.textContent = 'sync';
+                icon.classList.add('animate-spin');
+                text.textContent = '自動保存中...';
+                if (subtext) sub.textContent = subtext;
+            } else if (state === 'synced') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-google-greenLight/80 border border-green-200/80 text-[11px] font-medium text-google-green shrink-0 transition-all';
+                dot.className = 'w-2 h-2 rounded-full bg-google-green animate-pulse';
+                dot.classList.remove('hidden');
+                icon.classList.add('hidden');
+                icon.classList.remove('animate-spin');
+                text.textContent = 'リアルタイム同期中';
+                if (subtext) sub.textContent = subtext;
+            } else if (state === 'offline') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-google-yellowLight border border-amber-200 text-[11px] font-medium text-amber-800 shrink-0 transition-all';
+                dot.className = 'w-2 h-2 rounded-full bg-google-yellow';
+                dot.classList.remove('hidden');
+                icon.classList.add('hidden');
+                icon.classList.remove('animate-spin');
+                text.textContent = 'ローカル動作中';
+                if (subtext) sub.textContent = subtext;
+            }
+        }
+
+        function setModalAutosaveState(state) {
+            const indicator = document.getElementById('modalAutosaveIndicator');
+            const label = document.getElementById('modalAutosaveText');
+            if (!indicator || !label) return;
+
+            if (state === 'saving') {
+                indicator.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-google-blueLight text-google-blue';
+                label.textContent = '自動保存中...';
+            } else if (state === 'saved') {
+                indicator.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-google-greenLight text-google-green';
+                label.textContent = 'クラウド保存済み';
+            } else {
+                indicator.className = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-google-textSecondary';
+                label.textContent = 'オートセーブ待機中';
+            }
+        }
+
+        // --- Firebase Initialization & Real-time Listener ---
+        async function initRealtimeSync() {
+            setSyncStatus('connecting', 'リアルタイムサーバーへ接続中...');
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) {
-                        tasks = parsed;
-                        return;
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    throw new Error('Firebase config is unavailable');
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Authenticate BEFORE subscribing or querying
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+
+                if (!currentUser) {
+                    throw new Error('Authentication failed');
+                }
+
+                isCloudReady = true;
+                subscribeToTasksCollection();
+            } catch (err) {
+                console.warn('Cloud sync unavailable, running in resilient memory mode:', err);
+                isCloudReady = false;
+                tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
+                setSyncStatus('offline', 'オフライン・メモリモードで動作中');
+                renderTasks();
+            }
+        }
+
+        function getPublicTasksCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'minecraft_tasks');
+        }
+
+        function subscribeToTasksCollection() {
+            if (!isCloudReady || !currentUser) return;
+
+            const colRef = getPublicTasksCollectionRef();
+            unsubscribeTasks = onSnapshot(colRef, async (snapshot) => {
+                // Seed initial sample tasks ONLY if database is completely empty on very first load
+                if (!isInitialSnapshotLoaded && snapshot.empty) {
+                    isInitialSnapshotLoaded = true;
+                    await seedInitialSampleTasks();
+                    return;
+                }
+                isInitialSnapshotLoaded = true;
+
+                let hasExternalChange = false;
+                const incomingTasks = [];
+
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    incomingTasks.push({
+                        id: docSnap.id,
+                        title: data.title || '',
+                        description: data.description || '',
+                        category: data.category || '建築',
+                        priority: data.priority || 'medium',
+                        assignee: data.assignee || '',
+                        coords: data.coords || null,
+                        completed: Boolean(data.completed),
+                        createdAt: data.createdAt || Date.now(),
+                        updatedAt: data.updatedAt || data.createdAt || Date.now(),
+                        updatedBySession: data.updatedBySession || ''
+                    });
+                });
+
+                // Detect changes originating from OTHER players / tabs
+                snapshot.docChanges().forEach((change) => {
+                    const data = change.doc.data();
+                    if (data && data.updatedBySession && data.updatedBySession !== clientSessionId) {
+                        hasExternalChange = true;
+                        if (change.type === 'added' || change.type === 'modified') {
+                            recentlyUpdatedIds.add(change.doc.id);
+                            setTimeout(() => {
+                                recentlyUpdatedIds.delete(change.doc.id);
+                            }, 1800);
+                        }
+                    }
+                });
+
+                tasks = incomingTasks;
+                renderTasks();
+
+                // If edit modal is currently open for a task updated remotely, gently sync fields if not actively focused
+                syncOpenEditModalIfNeeded();
+
+                const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                setSyncStatus('synced', `オートセーブ有効・最終同期 ${nowStr}`);
+
+                if (hasExternalChange) {
+                    const now = Date.now();
+                    if (now - lastRemoteToastTime > 2500) {
+                        lastRemoteToastTime = now;
+                        showToast('他のプレイヤーの変更をリアルタイム反映しました', 'info');
                     }
                 }
-            } catch (e) {
-                console.error('Failed to parse tasks from localStorage:', e);
-            }
-            tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
-            saveTasks();
+            }, (error) => {
+                console.error('Firestore onSnapshot error:', error);
+                setSyncStatus('offline', '同期エラー（再接続待機中）');
+            });
         }
 
-        function saveTasks() {
+        async function seedInitialSampleTasks() {
+            if (!isCloudReady || !currentUser) return;
+            setSyncStatus('saving', '初期タスクを準備中...');
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+                const batch = writeBatch(db);
+                const colRef = getPublicTasksCollectionRef();
+                INITIAL_SAMPLE_TASKS.forEach((item) => {
+                    const docRef = doc(colRef, item.id);
+                    batch.set(docRef, {
+                        ...item,
+                        updatedAt: Date.now(),
+                        updatedBySession: clientSessionId
+                    });
+                });
+                await batch.commit();
+                setSyncStatus('synced', '初期タスクを自動保存しました');
             } catch (e) {
-                showToast('データの保存に失敗しました', 'error');
+                console.error('Failed to seed sample tasks:', e);
             }
         }
+
+        // --- Cloud Write Helpers (Autosave) ---
+        async function upsertTaskToCloud(taskObj) {
+            // Always update in-memory state immediately for zero-latency UI
+            const idx = tasks.findIndex(t => t.id === taskObj.id);
+            if (idx !== -1) {
+                tasks[idx] = { ...tasks[idx], ...taskObj };
+            } else {
+                tasks.unshift(taskObj);
+            }
+            renderTasks();
+
+            if (!isCloudReady || !currentUser) return;
+
+            setSyncStatus('saving', '変更を自動保存しています...');
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'minecraft_tasks', taskObj.id);
+                await setDoc(docRef, {
+                    ...taskObj,
+                    updatedAt: Date.now(),
+                    updatedBySession: clientSessionId
+                }, { merge: true });
+                const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                setSyncStatus('synced', `オートセーブ完了（${nowStr}）`);
+            } catch (err) {
+                console.error('Autosave error:', err);
+                setSyncStatus('offline', '自動保存エラー');
+                showToast('クラウドへの保存に失敗しました', 'error');
+            }
+        }
+
+        async function deleteTaskFromCloud(taskId) {
+            tasks = tasks.filter(t => t.id !== taskId);
+            renderTasks();
+
+            if (!isCloudReady || !currentUser) return;
+
+            setSyncStatus('saving', '削除を同期中...');
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'minecraft_tasks', taskId);
+                await deleteDoc(docRef);
+                const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                setSyncStatus('synced', `同期完了（${nowStr}）`);
+            } catch (err) {
+                console.error('Delete sync error:', err);
+                showToast('削除の同期に失敗しました', 'error');
+            }
+        }
+
+        function syncOpenEditModalIfNeeded() {
+            const modal = document.getElementById('taskModal');
+            if (modal.classList.contains('hidden')) return;
+            const editingId = document.getElementById('taskId').value;
+            if (!editingId) return;
+
+            const updatedTask = tasks.find(t => t.id === editingId);
+            if (!updatedTask) {
+                // Task was deleted by another player
+                closeTaskModal();
+                showToast('編集中のタスクが他のプレイヤーによって削除されました', 'info');
+                return;
+            }
+
+            // Only update fields that are NOT currently focused by the local user
+            const activeEl = document.activeElement;
+            if (activeEl?.id !== 'taskTitle') document.getElementById('taskTitle').value = updatedTask.title;
+            if (activeEl?.id !== 'taskCategory') document.getElementById('taskCategory').value = updatedTask.category;
+            if (activeEl?.id !== 'taskPriority') document.getElementById('taskPriority').value = updatedTask.priority;
+            if (activeEl?.id !== 'taskAssignee') document.getElementById('taskAssignee').value = updatedTask.assignee || '';
+            if (activeEl?.id !== 'taskDescription') document.getElementById('taskDescription').value = updatedTask.description || '';
+            if (activeEl?.id !== 'coordX') document.getElementById('coordX').value = (updatedTask.coords && updatedTask.coords.x !== null) ? updatedTask.coords.x : '';
+            if (activeEl?.id !== 'coordY') document.getElementById('coordY').value = (updatedTask.coords && updatedTask.coords.y !== null) ? updatedTask.coords.y : '';
+            if (activeEl?.id !== 'coordZ') document.getElementById('coordZ').value = (updatedTask.coords && updatedTask.coords.z !== null) ? updatedTask.coords.z : '';
+        }
+
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderCategoryNavigation();
+            setupSearchListeners();
+            setupModalAutosaveListeners();
+            initRealtimeSync();
+        });
 
         // --- Navigation & Filtering ---
         function renderCategoryNavigation() {
@@ -944,6 +1238,7 @@
         function createTaskCardHTML(task) {
             const catObj = CATEGORIES.find(c => c.id === task.category) || CATEGORIES[0];
             const prioObj = PRIORITY_MAP[task.priority] || PRIORITY_MAP.medium;
+            const isRemoteUpdated = recentlyUpdatedIds.has(task.id);
             const hasCoords = task.coords && (task.coords.x !== '' && task.coords.x !== null && task.coords.x !== undefined ||
                                               task.coords.y !== '' && task.coords.y !== null && task.coords.y !== undefined ||
                                               task.coords.z !== '' && task.coords.z !== null && task.coords.z !== undefined);
@@ -956,9 +1251,9 @@
             const tpCommand = `/tp ${cx} ${cy} ${cz}`;
 
             return `
-                <article class="group bg-white rounded-2xl border ${task.completed ? 'border-gray-200 bg-gray-50/70' : 'border-google-border hover:shadow-google-card'} p-3.5 sm:p-5 transition-all">
+                <article class="group bg-white rounded-2xl border ${task.completed ? 'border-gray-200 bg-gray-50/70' : 'border-google-border hover:shadow-google-card'} ${isRemoteUpdated ? 'remote-updated-card' : ''} p-3.5 sm:p-5 transition-all">
                     <div class="flex items-start gap-2 sm:gap-3.5">
-                        <!-- 44px Touch Target Material Checkbox -->
+                        <!-- 44px Touch Target Material Checkbox (Instant Autosave on Tap) -->
                         <button onclick="toggleTaskComplete('${task.id}')" 
                             class="touch-target -ml-1.5 -mt-1 rounded-full flex items-center justify-center shrink-0 transition-colors ${task.completed ? 'text-google-green' : 'text-google-textSecondary hover:text-google-blue active:bg-google-blueLight'}"
                             aria-label="${task.completed ? '未完了に戻す' : '完了にする'}">
@@ -1016,7 +1311,7 @@
                                 </div>
 
                                 <div class="flex items-center gap-0.5 ml-auto">
-                                    <button onclick="openTaskModal('${task.id}')" class="touch-target flex items-center justify-center rounded-full text-google-textSecondary hover:text-google-blue active:bg-google-blueLight transition-colors" title="編集" aria-label="編集">
+                                    <button onclick="openTaskModal('${task.id}')" class="touch-target flex items-center justify-center rounded-full text-google-textSecondary hover:text-google-blue active:bg-google-blueLight transition-colors" title="編集（オートセーブ対応）" aria-label="編集">
                                         <span class="material-symbols-outlined text-[20px]">edit</span>
                                     </button>
                                     <button onclick="confirmDeleteTask('${task.id}')" class="touch-target flex items-center justify-center rounded-full text-google-textSecondary hover:text-google-red active:bg-google-redLight transition-colors" title="削除" aria-label="削除">
@@ -1075,62 +1370,22 @@
             }
         }
 
-        // --- Task CRUD Operations ---
-        function toggleTaskComplete(id) {
+        // --- Task CRUD Operations (Autosave & Instant Sync) ---
+        async function toggleTaskComplete(id) {
             const task = tasks.find(t => t.id === id);
             if (!task) return;
-            task.completed = !task.completed;
-            saveTasks();
-            renderTasks();
-            if (task.completed) {
+            const nextCompleted = !task.completed;
+            await upsertTaskToCloud({
+                ...task,
+                completed: nextCompleted
+            });
+            if (nextCompleted) {
                 showToast(`「${task.title}」を完了にしました！`, 'success');
             }
         }
 
-        function openTaskModal(editId = null) {
-            const modal = document.getElementById('taskModal');
-            const titleEl = document.getElementById('taskModalTitle');
-            const form = document.getElementById('taskForm');
-            form.reset();
-
-            if (editId) {
-                const task = tasks.find(t => t.id === editId);
-                if (!task) return;
-                titleEl.textContent = 'タスクを編集';
-                document.getElementById('taskId').value = task.id;
-                document.getElementById('taskTitle').value = task.title;
-                document.getElementById('taskCategory').value = task.category;
-                document.getElementById('taskPriority').value = task.priority;
-                document.getElementById('taskAssignee').value = task.assignee || '';
-                document.getElementById('taskDescription').value = task.description || '';
-                document.getElementById('coordX').value = (task.coords && task.coords.x !== null) ? task.coords.x : '';
-                document.getElementById('coordY').value = (task.coords && task.coords.y !== null) ? task.coords.y : '';
-                document.getElementById('coordZ').value = (task.coords && task.coords.z !== null) ? task.coords.z : '';
-            } else {
-                titleEl.textContent = '新しいタスクを追加';
-                document.getElementById('taskId').value = '';
-                if (filterState.category !== 'all') {
-                    document.getElementById('taskCategory').value = filterState.category;
-                }
-            }
-
-            modal.classList.remove('hidden');
-            if (window.innerWidth > 768) {
-                setTimeout(() => document.getElementById('taskTitle').focus(), 50);
-            }
-        }
-
-        function closeTaskModal() {
-            document.getElementById('taskModal').classList.add('hidden');
-        }
-
-        function handleTaskSubmit(event) {
-            event.preventDefault();
-
-            const id = document.getElementById('taskId').value;
+        function collectFormTaskData() {
             const title = document.getElementById('taskTitle').value.trim();
-            if (!title) return;
-
             const category = document.getElementById('taskCategory').value;
             const priority = document.getElementById('taskPriority').value;
             const assignee = document.getElementById('taskAssignee').value.trim();
@@ -1146,39 +1401,118 @@
                 z: rawZ !== '' ? Number(rawZ) : ''
             } : null;
 
+            return { title, category, priority, assignee, description, coords };
+        }
+
+        // Real-time debounced autosave inside the edit modal
+        function setupModalAutosaveListeners() {
+            const formInputs = ['taskTitle', 'taskCategory', 'taskPriority', 'taskAssignee', 'taskDescription', 'coordX', 'coordY', 'coordZ'];
+            formInputs.forEach(inputId => {
+                const el = document.getElementById(inputId);
+                if (!el) return;
+
+                const triggerDebouncedAutosave = () => {
+                    const editingId = document.getElementById('taskId').value;
+                    if (!editingId) return; // Only autosave existing tasks while typing; new tasks save on submit
+
+                    const formData = collectFormTaskData();
+                    if (!formData.title) return;
+
+                    setModalAutosaveState('saving');
+                    clearTimeout(modalAutosaveTimer);
+                    modalAutosaveTimer = setTimeout(async () => {
+                        const existingTask = tasks.find(t => t.id === editingId);
+                        if (!existingTask) return;
+
+                        await upsertTaskToCloud({
+                            ...existingTask,
+                            ...formData
+                        });
+                        setModalAutosaveState('saved');
+                    }, 450);
+                };
+
+                el.addEventListener('input', triggerDebouncedAutosave);
+                el.addEventListener('change', triggerDebouncedAutosave);
+            });
+        }
+
+        function openTaskModal(editId = null) {
+            const modal = document.getElementById('taskModal');
+            const titleEl = document.getElementById('taskModalTitle');
+            const submitBtn = document.getElementById('taskModalSubmitBtn');
+            const autosaveBadge = document.getElementById('modalAutosaveIndicator');
+            const form = document.getElementById('taskForm');
+            form.reset();
+            clearTimeout(modalAutosaveTimer);
+
+            if (editId) {
+                const task = tasks.find(t => t.id === editId);
+                if (!task) return;
+                titleEl.textContent = 'タスクを編集';
+                submitBtn.textContent = '完了';
+                autosaveBadge.classList.remove('hidden');
+                setModalAutosaveState('idle');
+
+                document.getElementById('taskId').value = task.id;
+                document.getElementById('taskTitle').value = task.title;
+                document.getElementById('taskCategory').value = task.category;
+                document.getElementById('taskPriority').value = task.priority;
+                document.getElementById('taskAssignee').value = task.assignee || '';
+                document.getElementById('taskDescription').value = task.description || '';
+                document.getElementById('coordX').value = (task.coords && task.coords.x !== null) ? task.coords.x : '';
+                document.getElementById('coordY').value = (task.coords && task.coords.y !== null) ? task.coords.y : '';
+                document.getElementById('coordZ').value = (task.coords && task.coords.z !== null) ? task.coords.z : '';
+            } else {
+                titleEl.textContent = '新しいタスクを追加';
+                submitBtn.textContent = '追加して共有';
+                autosaveBadge.classList.add('hidden');
+                document.getElementById('taskId').value = '';
+                if (filterState.category !== 'all') {
+                    document.getElementById('taskCategory').value = filterState.category;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            if (window.innerWidth > 768) {
+                setTimeout(() => document.getElementById('taskTitle').focus(), 50);
+            }
+        }
+
+        function closeTaskModal() {
+            clearTimeout(modalAutosaveTimer);
+            document.getElementById('taskModal').classList.add('hidden');
+        }
+
+        async function handleTaskSubmit(event) {
+            event.preventDefault();
+            clearTimeout(modalAutosaveTimer);
+
+            const id = document.getElementById('taskId').value;
+            const formData = collectFormTaskData();
+            if (!formData.title) return;
+
             if (id) {
-                const index = tasks.findIndex(t => t.id === id);
-                if (index !== -1) {
-                    tasks[index] = {
-                        ...tasks[index],
-                        title,
-                        category,
-                        priority,
-                        assignee,
-                        description,
-                        coords
-                    };
-                    showToast('タスクを更新しました');
+                const existing = tasks.find(t => t.id === id);
+                if (existing) {
+                    await upsertTaskToCloud({
+                        ...existing,
+                        ...formData
+                    });
+                    showToast('変更を保存し全員に同期しました', 'success');
                 }
             } else {
                 const newTask = {
-                    id: 'mc-task-' + Date.now(),
-                    title,
-                    category,
-                    priority,
-                    assignee,
-                    description,
-                    coords,
+                    id: 'mc-task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    ...formData,
                     completed: false,
                     createdAt: Date.now()
                 };
-                tasks.unshift(newTask);
-                showToast('新しいタスクを追加しました', 'success');
+                await upsertTaskToCloud(newTask);
+                showToast('タスクを追加し全員に共有しました！', 'success');
             }
 
-            saveTasks();
             closeTaskModal();
-            renderTasks();
         }
 
         // --- Custom Confirmation Modal Logic ---
@@ -1187,15 +1521,13 @@
             if (!task) return;
 
             document.getElementById('confirmModalTitle').textContent = 'タスクの削除';
-            document.getElementById('confirmModalMessage').textContent = `「${task.title}」を削除してもよろしいですか？`;
+            document.getElementById('confirmModalMessage').textContent = `「${task.title}」を削除してもよろしいですか？（全員の画面からも削除されます）`;
             const btn = document.getElementById('confirmModalActionBtn');
             btn.textContent = '削除する';
             btn.className = 'min-h-[44px] px-5 py-2 rounded-full text-sm font-medium bg-google-red text-white hover:opacity-90 transition-opacity';
 
-            pendingConfirmAction = () => {
-                tasks = tasks.filter(t => t.id !== id);
-                saveTasks();
-                renderTasks();
+            pendingConfirmAction = async () => {
+                await deleteTaskFromCloud(id);
                 showToast('タスクを削除しました');
             };
 
@@ -1203,23 +1535,34 @@
         }
 
         function openClearCompletedConfirm() {
-            const completedCount = tasks.filter(t => t.completed).length;
-            if (completedCount === 0) {
+            const completedTasks = tasks.filter(t => t.completed);
+            if (completedTasks.length === 0) {
                 showToast('削除できる完了済みタスクがありません');
                 return;
             }
             closeShareModal();
             document.getElementById('confirmModalTitle').textContent = '完了済みタスクの一括削除';
-            document.getElementById('confirmModalMessage').textContent = `完了済みのタスク（${completedCount}件）をすべて削除しますか？`;
+            document.getElementById('confirmModalMessage').textContent = `完了済みのタスク（${completedTasks.length}件）をすべて削除しますか？`;
             const btn = document.getElementById('confirmModalActionBtn');
             btn.textContent = '一括削除する';
             btn.className = 'min-h-[44px] px-5 py-2 rounded-full text-sm font-medium bg-google-red text-white hover:opacity-90 transition-opacity';
 
-            pendingConfirmAction = () => {
-                tasks = tasks.filter(t => !t.completed);
-                saveTasks();
-                renderTasks();
-                showToast(`${completedCount}件の完了済みタスクを削除しました`);
+            pendingConfirmAction = async () => {
+                const count = completedTasks.length;
+                if (isCloudReady && currentUser) {
+                    setSyncStatus('saving', '一括削除を同期中...');
+                    const batch = writeBatch(db);
+                    completedTasks.forEach(t => {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'minecraft_tasks', t.id);
+                        batch.delete(docRef);
+                    });
+                    await batch.commit();
+                    setSyncStatus('synced', '一括削除を同期しました');
+                } else {
+                    tasks = tasks.filter(t => !t.completed);
+                    renderTasks();
+                }
+                showToast(`${count}件の完了済みタスクを削除しました`);
             };
 
             document.getElementById('confirmModal').classList.remove('hidden');
@@ -1228,14 +1571,33 @@
         function openResetConfirmModal() {
             closeShareModal();
             document.getElementById('confirmModalTitle').textContent = 'サンプルデータにリセット';
-            document.getElementById('confirmModalMessage').textContent = '現在のタスクをすべて消去し、初期サンプルデータに戻しますか？';
+            document.getElementById('confirmModalMessage').textContent = '現在の共有タスクをすべて消去し、初期サンプルデータに戻しますか？';
             const btn = document.getElementById('confirmModalActionBtn');
             btn.textContent = 'リセットする';
             btn.className = 'min-h-[44px] px-5 py-2 rounded-full text-sm font-medium bg-google-blue text-white hover:bg-google-blueHover transition-colors';
 
-            pendingConfirmAction = () => {
-                tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
-                saveTasks();
+            pendingConfirmAction = async () => {
+                if (isCloudReady && currentUser) {
+                    setSyncStatus('saving', 'リセットを同期中...');
+                    const batch = writeBatch(db);
+                    tasks.forEach(t => {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'minecraft_tasks', t.id);
+                        batch.delete(docRef);
+                    });
+                    const colRef = getPublicTasksCollectionRef();
+                    INITIAL_SAMPLE_TASKS.forEach(item => {
+                        const docRef = doc(colRef, item.id);
+                        batch.set(docRef, {
+                            ...item,
+                            updatedAt: Date.now(),
+                            updatedBySession: clientSessionId
+                        });
+                    });
+                    await batch.commit();
+                    setSyncStatus('synced', 'リセットを同期しました');
+                } else {
+                    tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
+                }
                 resetFilters();
                 showToast('初期サンプルデータにリセットしました');
             };
@@ -1248,9 +1610,9 @@
             pendingConfirmAction = null;
         }
 
-        document.getElementById('confirmModalActionBtn').addEventListener('click', () => {
+        document.getElementById('confirmModalActionBtn').addEventListener('click', async () => {
             if (typeof pendingConfirmAction === 'function') {
-                pendingConfirmAction();
+                await pendingConfirmAction();
             }
             closeConfirmModal();
         });
@@ -1371,7 +1733,7 @@
             processImportedJson(raw);
         }
 
-        function processImportedJson(jsonString) {
+        async function processImportedJson(jsonString) {
             try {
                 const parsed = JSON.parse(jsonString);
                 if (!Array.isArray(parsed)) {
@@ -1394,11 +1756,27 @@
                     return;
                 }
 
-                tasks = validTasks;
-                saveTasks();
+                if (isCloudReady && currentUser) {
+                    setSyncStatus('saving', 'インポートを同期中...');
+                    const batch = writeBatch(db);
+                    const colRef = getPublicTasksCollectionRef();
+                    validTasks.forEach(item => {
+                        const docRef = doc(colRef, item.id);
+                        batch.set(docRef, {
+                            ...item,
+                            updatedAt: Date.now(),
+                            updatedBySession: clientSessionId
+                        }, { merge: true });
+                    });
+                    await batch.commit();
+                    setSyncStatus('synced', 'インポートを同期しました');
+                } else {
+                    tasks = validTasks;
+                }
+
                 resetFilters();
                 closeShareModal();
-                showToast(`${validTasks.length}件のタスクを読み込みました！`, 'success');
+                showToast(`${validTasks.length}件のタスクを読み込み全員に同期しました！`, 'success');
             } catch (e) {
                 showToast('JSONの形式が正しくありません', 'error');
             }
@@ -1424,7 +1802,7 @@
                 ? `<span class="material-symbols-outlined text-[18px] text-green-400 shrink-0">check_circle</span>`
                 : type === 'error'
                 ? `<span class="material-symbols-outlined text-[18px] text-red-400 shrink-0">error</span>`
-                : `<span class="material-symbols-outlined text-[18px] text-blue-300 shrink-0">info</span>`;
+                : `<span class="material-symbols-outlined text-[18px] text-blue-300 shrink-0">sync</span>`;
 
             toast.className = 'pointer-events-auto flex items-center gap-2.5 bg-[#323232] text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg transform translate-y-2 opacity-0 transition-all duration-200 max-w-full';
             toast.innerHTML = `${iconHtml}<span class="truncate">${escapeHTML(message)}</span>`;
@@ -1453,6 +1831,32 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
         }
+
+        // --- Expose Global Handlers for Inline HTML Events ---
+        Object.assign(window, {
+            resetFilters,
+            openMobileSearch,
+            closeMobileSearch,
+            openShareModal,
+            closeShareModal,
+            openTaskModal,
+            closeTaskModal,
+            handleTaskSubmit,
+            setFilter,
+            setAssigneeFilter,
+            toggleTaskComplete,
+            copyCoordinates,
+            confirmDeleteTask,
+            openClearCompletedConfirm,
+            openResetConfirmModal,
+            closeConfirmModal,
+            copyDiscordText,
+            downloadJsonFile,
+            importJsonFile,
+            importJsonFromText,
+            closeMobileSidebar,
+            renderTasks
+        });
     </script>
 </body>
 </html>
