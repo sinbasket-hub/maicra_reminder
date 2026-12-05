@@ -196,7 +196,7 @@
             </div>
 
             <!-- Center: Desktop Google-style Search Bar -->
-            <div class="hidden md:flex flex-1 max-w-2xl mx-4">
+            <div class="hidden md:flex flex-1 max-w-xl mx-3">
                 <div class="relative flex items-center w-full h-11 rounded-full bg-[#F1F3F4] focus-within:bg-white focus-within:shadow-google-card transition-all border border-transparent focus-within:border-google-border px-4">
                     <span class="material-symbols-outlined text-google-textSecondary text-[20px] mr-2">search</span>
                     <input type="text" id="searchInput" placeholder="タスク、メモ、担当者で検索..." 
@@ -207,8 +207,19 @@
                 </div>
             </div>
 
-            <!-- Right: Mobile Search Icon, Share & Desktop Add Button -->
-            <div class="flex items-center gap-0.5 sm:gap-2 shrink-0">
+            <!-- Right: Edition Switcher, Mobile Search Icon, Share & Desktop Add Button -->
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                <!-- Edition Segmented Switcher (Desktop) -->
+                <div class="hidden lg:flex items-center bg-[#F1F3F4] p-1 rounded-full border border-google-border/60" role="group" aria-label="エディション切り替え">
+                    <button onclick="setEditionFilter('all')" data-edition-btn="all" class="edition-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-google-text shadow-2xs transition-all">すべて</button>
+                    <button onclick="setEditionFilter('java')" data-edition-btn="java" class="edition-btn px-3 py-1 rounded-full text-xs font-medium text-google-textSecondary hover:text-google-text transition-all flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Java版
+                    </button>
+                    <button onclick="setEditionFilter('bedrock')" data-edition-btn="bedrock" class="edition-btn px-3 py-1 rounded-full text-xs font-medium text-google-textSecondary hover:text-google-text transition-all flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-google-blue"></span>統合版
+                    </button>
+                </div>
+
                 <button id="mobileSearchOpenBtn" onclick="openMobileSearch()" class="md:hidden touch-target flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 text-google-textSecondary transition-colors" aria-label="検索を開く">
                     <span class="material-symbols-outlined text-[22px]">search</span>
                 </button>
@@ -240,16 +251,35 @@
         </div>
     </header>
 
-    <!-- ==================== MOBILE HORIZONTAL FILTER CHIPS ==================== -->
-    <div class="lg:hidden bg-white border-b border-google-border px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <button data-mobile-filter="all" class="mobile-chip snap-chip active shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-google-blueLight text-google-blue transition-colors">すべて</button>
-        <button data-mobile-filter="active" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors">未完了</button>
-        <button data-mobile-filter="completed" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors">完了済み</button>
-        <button data-mobile-filter="high" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-google-red"></span>優先度：高
-        </button>
-        <div class="h-5 w-[1px] bg-google-border shrink-0 mx-0.5"></div>
-        <div id="mobileCategoryChips" class="flex items-center gap-2"></div>
+    <!-- ==================== MOBILE EDITION SWITCHER & HORIZONTAL FILTER CHIPS ==================== -->
+    <div class="lg:hidden bg-white border-b border-google-border px-3 py-2 space-y-2">
+        <!-- Mobile Edition Segmented Control -->
+        <div class="grid grid-cols-3 bg-[#F1F3F4] p-1 rounded-xl border border-google-border/50" role="group" aria-label="モバイル版エディション切り替え">
+            <button onclick="setEditionFilter('all')" data-mobile-edition="all" class="mobile-edition-btn min-h-[34px] rounded-lg text-xs font-medium bg-white text-google-text shadow-2xs transition-all">
+                すべて表示
+            </button>
+            <button onclick="setEditionFilter('java')" data-mobile-edition="java" class="mobile-edition-btn min-h-[34px] rounded-lg text-xs font-medium text-google-textSecondary transition-all flex items-center justify-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-600"></span>Java版
+            </button>
+            <button onclick="setEditionFilter('bedrock')" data-mobile-edition="bedrock" class="mobile-edition-btn min-h-[34px] rounded-lg text-xs font-medium text-google-textSecondary transition-all flex items-center justify-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-google-blue"></span>統合版
+            </button>
+        </div>
+
+        <!-- Mobile Status & Category Chips -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button data-mobile-filter="all" class="mobile-chip snap-chip active shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-google-blueLight text-google-blue transition-colors">すべて</button>
+            <button data-mobile-filter="todo" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors">未対応</button>
+            <button data-mobile-filter="in_progress" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-google-blue"></span>作業中
+            </button>
+            <button data-mobile-filter="completed" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors">完了</button>
+            <button data-mobile-filter="high" class="mobile-chip snap-chip shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-google-textSecondary active:bg-gray-200 transition-colors flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-google-red"></span>優先度：高
+            </button>
+            <div class="h-5 w-[1px] bg-google-border shrink-0 mx-0.5"></div>
+            <div id="mobileCategoryChips" class="flex items-center gap-2"></div>
+        </div>
     </div>
 
     <!-- ==================== MAIN LAYOUT ==================== -->
@@ -275,6 +305,16 @@
                 </button>
             </div>
 
+            <!-- Edition Switcher in Sidebar -->
+            <div class="mb-3.5">
+                <p class="px-4 text-[11px] font-bold uppercase tracking-wider text-google-textSecondary mb-1.5">エディション</p>
+                <div class="grid grid-cols-3 gap-1 bg-gray-100/90 p-1 rounded-xl border border-google-border/60">
+                    <button onclick="setEditionFilter('all')" data-sidebar-edition="all" class="sidebar-edition-btn min-h-[36px] rounded-lg text-xs font-medium bg-white text-google-blue shadow-2xs transition-all">すべて</button>
+                    <button onclick="setEditionFilter('java')" data-sidebar-edition="java" class="sidebar-edition-btn min-h-[36px] rounded-lg text-xs font-medium text-google-textSecondary hover:text-google-text transition-all">Java版</button>
+                    <button onclick="setEditionFilter('bedrock')" data-sidebar-edition="bedrock" class="sidebar-edition-btn min-h-[36px] rounded-lg text-xs font-medium text-google-textSecondary hover:text-google-text transition-all">統合版</button>
+                </div>
+            </div>
+
             <!-- Status Filters -->
             <nav class="space-y-1">
                 <p class="px-4 text-[11px] font-bold uppercase tracking-wider text-google-textSecondary mb-1.5">ステータス</p>
@@ -285,17 +325,24 @@
                     </span>
                     <span id="count-all" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/80">0</span>
                 </button>
-                <button onclick="setFilter('status', 'active')" data-nav-status="active" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                <button onclick="setFilter('status', 'todo')" data-nav-status="todo" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
                     <span class="flex items-center gap-3">
                         <span class="material-symbols-outlined text-[20px]">radio_button_unchecked</span>
-                        未完了
+                        未対応
                     </span>
-                    <span id="count-active" class="text-xs font-medium">0</span>
+                    <span id="count-todo" class="text-xs font-medium">0</span>
+                </button>
+                <button onclick="setFilter('status', 'in_progress')" data-nav-status="in_progress" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
+                    <span class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[20px] text-google-blue">pending</span>
+                        作業中
+                    </span>
+                    <span id="count-in_progress" class="text-xs font-medium">0</span>
                 </button>
                 <button onclick="setFilter('status', 'completed')" data-nav-status="completed" class="nav-item w-full min-h-[44px] flex items-center justify-between px-4 py-2.5 rounded-full text-sm font-medium text-google-textSecondary hover:bg-gray-100 transition-colors">
                     <span class="flex items-center gap-3">
                         <span class="material-symbols-outlined text-[20px] text-google-green">task_alt</span>
-                        完了済み
+                        完了
                     </span>
                     <span id="count-completed" class="text-xs font-medium">0</span>
                 </button>
@@ -334,6 +381,7 @@
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 id="currentViewTitle" class="text-base sm:text-lg font-medium text-google-text truncate">すべてのタスク</h2>
+                            <span id="activeEditionBadge" class="hidden text-xs px-2.5 py-0.5 rounded-full font-medium"></span>
                             <span id="activeFilterBadge" class="hidden text-xs bg-google-blueLight text-google-blue px-2.5 py-0.5 rounded-full font-medium"></span>
                         </div>
                         <p class="text-xs sm:text-sm text-google-textSecondary mt-0.5">
@@ -346,17 +394,22 @@
                     </div>
                 </div>
 
-                <!-- Google Multi-tone Progress Bar -->
+                <!-- Google Multi-tone Stacked Progress Bar (Completed + In Progress) -->
                 <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden flex">
-                    <div id="progressBarFill" class="h-full bg-google-green transition-all duration-500 ease-out rounded-full" style="width: 0%"></div>
+                    <div id="progressBarCompleted" class="h-full bg-google-green transition-all duration-500 ease-out" style="width: 0%"></div>
+                    <div id="progressBarInProgress" class="h-full bg-google-blue transition-all duration-500 ease-out" style="width: 0%"></div>
                 </div>
 
                 <!-- Quick Summary Pills & Controls -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mt-3.5 pt-3 border-t border-gray-100 text-xs text-google-textSecondary">
                     <div class="flex flex-wrap items-center gap-3 sm:gap-4">
                         <span class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+                            未対応: <strong id="summaryTodo" class="text-google-text">0</strong>件
+                        </span>
+                        <span class="flex items-center gap-1.5">
                             <span class="w-2.5 h-2.5 rounded-full bg-google-blue"></span>
-                            残り: <strong id="summaryRemaining" class="text-google-text">0</strong>件
+                            作業中: <strong id="summaryInProgress" class="text-google-text">0</strong>件
                         </span>
                         <span class="flex items-center gap-1.5">
                             <span class="w-2.5 h-2.5 rounded-full bg-google-green"></span>
@@ -373,6 +426,7 @@
                         </select>
                         <select id="sortSelect" onchange="renderTasks()" aria-label="並び替え" class="bg-gray-50 border border-google-border rounded-lg px-2.5 py-1.5 text-xs text-google-text focus:outline-none focus:border-google-blue">
                             <option value="newest">新しい順</option>
+                            <option value="status">ステータス順（作業中優先）</option>
                             <option value="priority">優先度が高い順</option>
                             <option value="category">カテゴリー順</option>
                         </select>
@@ -391,7 +445,7 @@
                     <span class="material-symbols-outlined text-[32px]">inventory_2</span>
                 </div>
                 <h3 class="text-base font-medium text-google-text mb-1">該当するタスクが見つかりません</h3>
-                <p class="text-sm text-google-textSecondary mb-5">検索条件を変更するか、新しいマイクラの目標を追加しましょう。</p>
+                <p class="text-sm text-google-textSecondary mb-5">検索条件やエディション切り替えを変更するか、新しい目標を追加しましょう。</p>
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <button onclick="resetFilters()" class="min-h-[44px] px-5 py-2 rounded-full border border-google-border text-sm font-medium text-google-text hover:bg-gray-50 transition-colors">
                         フィルターをリセット
@@ -444,6 +498,27 @@
                     <label for="taskTitle" class="block text-xs font-medium text-google-textSecondary mb-1.5">タスク名 <span class="text-google-red">*</span></label>
                     <input type="text" id="taskTitle" required placeholder="例：拠点の倉庫自動仕分け機づくり" 
                         class="w-full px-3.5 py-3 rounded-xl border border-google-border text-google-text focus:outline-none focus:border-google-blue focus:ring-2 focus:ring-google-blue/20 transition-all">
+                </div>
+
+                <!-- Edition & Status Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="taskEdition" class="block text-xs font-medium text-google-textSecondary mb-1.5">対象エディション</label>
+                        <select id="taskEdition" class="w-full px-3.5 py-3 rounded-xl border border-google-border text-google-text bg-white focus:outline-none focus:border-google-blue">
+                            <option value="both">🌐 共通（Java / 統合版）</option>
+                            <option value="java">☕ Java版</option>
+                            <option value="bedrock">🧱 統合版（Bedrock）</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="taskStatus" class="block text-xs font-medium text-google-textSecondary mb-1.5">ステータス</label>
+                        <select id="taskStatus" class="w-full px-3.5 py-3 rounded-xl border border-google-border text-google-text bg-white focus:outline-none focus:border-google-blue">
+                            <option value="todo">⚪ 未対応</option>
+                            <option value="in_progress">🔵 作業中</option>
+                            <option value="completed">🟢 完了</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Category & Priority Grid -->
@@ -552,8 +627,8 @@
                 <!-- 1. Discord / Chat Share -->
                 <div>
                     <h4 class="text-sm font-medium text-google-text mb-1">1. Discord・チャット貼り付け用テキスト</h4>
-                    <p class="text-xs text-google-textSecondary mb-2.5">現在のリストを整形してコピーし、LINEやDiscordにそのまま貼り付けられます。</p>
-                    <textarea id="discordPreviewText" readonly rows="4" class="w-full p-3 rounded-xl bg-[#F8F9FA] border border-google-border text-xs font-mono text-google-text focus:outline-none mb-2.5"></textarea>
+                    <p class="text-xs text-google-textSecondary mb-2.5">現在選択中のエディション表示に合わせて整形してコピーします。</p>
+                    <textarea id="discordPreviewText" readonly rows="5" class="w-full p-3 rounded-xl bg-[#F8F9FA] border border-google-border text-xs font-mono text-google-text focus:outline-none mb-2.5"></textarea>
                     <button onclick="copyDiscordText()" class="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-google-blue hover:bg-google-blueHover text-white text-sm font-medium transition-colors">
                         <span class="material-symbols-outlined text-[18px]">content_copy</span>
                         共有用テキストをコピー
@@ -654,6 +729,48 @@
             { id: '冒険・探索', label: '冒険・探索', icon: 'explore', color: 'text-teal-700', bg: 'bg-teal-50', border: 'border-teal-200' }
         ];
 
+        const EDITION_MAP = {
+            both: { label: '共通', shortLabel: '共通', badgeClass: 'bg-gray-100 text-google-textSecondary border-gray-200', icon: 'public' },
+            java: { label: 'Java版', shortLabel: 'Java', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200', icon: 'coffee' },
+            bedrock: { label: '統合版', shortLabel: '統合版', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200', icon: 'view_in_ar' }
+        };
+
+        const STATUS_MAP = {
+            todo: {
+                label: '未対応',
+                nextStatus: 'in_progress',
+                nextLabel: '作業中にする',
+                badgeClass: 'bg-gray-100 text-google-textSecondary border-gray-300',
+                selectClass: 'bg-gray-100 text-google-text border-gray-300',
+                icon: 'radio_button_unchecked',
+                iconClass: 'text-google-textSecondary hover:text-google-blue',
+                filled: false,
+                order: 2
+            },
+            in_progress: {
+                label: '作業中',
+                nextStatus: 'completed',
+                nextLabel: '完了にする',
+                badgeClass: 'bg-google-blueLight text-google-blue border-blue-200',
+                selectClass: 'bg-google-blueLight text-google-blue border-blue-200',
+                icon: 'pending',
+                iconClass: 'text-google-blue',
+                filled: true,
+                order: 1
+            },
+            completed: {
+                label: '完了',
+                nextStatus: 'todo',
+                nextLabel: '未対応に戻す',
+                badgeClass: 'bg-google-greenLight text-google-green border-green-200',
+                selectClass: 'bg-google-greenLight text-google-green border-green-200',
+                icon: 'check_circle',
+                iconClass: 'text-google-green',
+                filled: true,
+                order: 3
+            }
+        };
+
         const PRIORITY_MAP = {
             high: { label: '優先度：高', badgeClass: 'bg-google-redLight text-google-red border-red-200', dotClass: 'bg-google-red', weight: 3 },
             medium: { label: '優先度：中', badgeClass: 'bg-google-yellowLight text-amber-800 border-amber-200', dotClass: 'bg-google-yellow', weight: 2 },
@@ -665,6 +782,8 @@
                 id: 'mc-task-1',
                 title: '拠点の倉庫自動仕分け機づくり',
                 description: '鉱石・木材・石材・モブドロップ品ごとにラージチェストを並べてホッパーで自動仕分け。額縁とアイテムラベルも設置する。',
+                edition: 'both',
+                status: 'in_progress',
                 category: '自動装置',
                 priority: 'high',
                 assignee: 'Alex',
@@ -676,6 +795,8 @@
                 id: 'mc-task-2',
                 title: 'ネザー通路の氷ボート整備（要塞〜拠点間）',
                 description: '天井Y=118付近に安全通路を掘り、青氷を1マスおきに敷設。ガスト湧き潰しのために下付きハーフブロックを使うこと。',
+                edition: 'java',
+                status: 'todo',
                 category: 'ネザー・エンド',
                 priority: 'high',
                 assignee: 'Steve',
@@ -687,6 +808,8 @@
                 id: 'mc-task-3',
                 title: 'エンドラ討伐用のポーション＆装備準備',
                 description: '低速落下のポーション（延長）×6本、力のポーション×4本、エンダーパール、水バケツ、かぼちゃ頭を全員分用意する。',
+                edition: 'bedrock',
+                status: 'todo',
                 category: '冒険・探索',
                 priority: 'high',
                 assignee: '全員',
@@ -698,6 +821,8 @@
                 id: 'mc-task-4',
                 title: '村人交易所の拡張（修繕＆効率強化V司書ガチャ）',
                 description: '書見台を置いて修繕と効率強化Vの司書を厳選する。エメラルド確保用に棒取引の矢師も4人追加。',
+                edition: 'java',
+                status: 'in_progress',
                 category: '建築',
                 priority: 'medium',
                 assignee: 'Mina',
@@ -709,6 +834,8 @@
                 id: 'mc-task-5',
                 title: '地下Y=-58のブランチマイニング場と鉄道開通',
                 description: 'ダイヤモンドと深層岩レッドストーン確保のため、メイン通路を北側に200マス延長。パワードレールで拠点と直結済み。',
+                edition: 'bedrock',
+                status: 'completed',
                 category: '採掘・資源',
                 priority: 'low',
                 assignee: 'Kenji',
@@ -721,8 +848,9 @@
         // --- App State ---
         let tasks = [];
         let filterState = {
-            status: 'all',
-            priority: 'all',
+            edition: 'all',    // 'all' | 'java' | 'bedrock'
+            status: 'all',     // 'all' | 'todo' | 'in_progress' | 'completed'
+            priority: 'all',   // 'all' | 'high'
             category: 'all',
             assignee: 'all',
             search: ''
@@ -737,6 +865,20 @@
         let lastRemoteToastTime = 0;
         const clientSessionId = 'sess-' + Math.random().toString(36).slice(2, 10);
         const recentlyUpdatedIds = new Set();
+
+        function normalizeTaskStatus(data) {
+            if (data.status && ['todo', 'in_progress', 'completed'].includes(data.status)) {
+                return data.status;
+            }
+            return data.completed ? 'completed' : 'todo';
+        }
+
+        function normalizeTaskEdition(data) {
+            if (data.edition && ['java', 'bedrock', 'both'].includes(data.edition)) {
+                return data.edition;
+            }
+            return 'both';
+        }
 
         function setSyncStatus(state, subtext = '') {
             const badge = document.getElementById('syncStatusBadge');
@@ -809,7 +951,6 @@
                 onValue(tasksRef, async (snapshot) => {
                     const val = snapshot.val();
 
-                    // 初回起動時かつデータベースが空ならサンプルタスクを自動登録
                     if (!isInitialSnapshotLoaded && !val) {
                         isInitialSnapshotLoaded = true;
                         await seedInitialSampleTasks();
@@ -825,22 +966,25 @@
                         Object.keys(val).forEach((key) => {
                             const data = val[key];
                             if (!data || typeof data !== 'object') return;
+                            const status = normalizeTaskStatus(data);
+                            const edition = normalizeTaskEdition(data);
                             const taskObj = {
                                 id: key,
                                 title: data.title || '',
                                 description: data.description || '',
+                                edition: edition,
+                                status: status,
                                 category: data.category || '建築',
                                 priority: data.priority || 'medium',
                                 assignee: data.assignee || '',
                                 coords: data.coords || null,
-                                completed: Boolean(data.completed),
+                                completed: status === 'completed',
                                 createdAt: data.createdAt || Date.now(),
                                 updatedAt: data.updatedAt || data.createdAt || Date.now(),
                                 updatedBySession: data.updatedBySession || ''
                             };
                             incomingTasks.push(taskObj);
 
-                            // 他プレイヤーからの変更検知
                             const prev = prevMap.get(key);
                             if (taskObj.updatedBySession && taskObj.updatedBySession !== clientSessionId) {
                                 if (!prev || prev.updatedAt !== taskObj.updatedAt) {
@@ -900,11 +1044,20 @@
 
         // --- Cloud Write Helpers (Autosave) ---
         async function upsertTaskToCloud(taskObj) {
-            const idx = tasks.findIndex(t => t.id === taskObj.id);
+            const status = normalizeTaskStatus(taskObj);
+            const edition = normalizeTaskEdition(taskObj);
+            const normalizedObj = {
+                ...taskObj,
+                edition,
+                status,
+                completed: status === 'completed'
+            };
+
+            const idx = tasks.findIndex(t => t.id === normalizedObj.id);
             if (idx !== -1) {
-                tasks[idx] = { ...tasks[idx], ...taskObj };
+                tasks[idx] = { ...tasks[idx], ...normalizedObj };
             } else {
-                tasks.unshift(taskObj);
+                tasks.unshift(normalizedObj);
             }
             renderTasks();
 
@@ -913,12 +1066,12 @@
             setSyncStatus('saving', '変更を自動保存しています...');
             try {
                 const payload = {
-                    ...taskObj,
-                    coords: taskObj.coords || null,
+                    ...normalizedObj,
+                    coords: normalizedObj.coords || null,
                     updatedAt: Date.now(),
                     updatedBySession: clientSessionId
                 };
-                await set(ref(db, `mc_tasks/${taskObj.id}`), payload);
+                await set(ref(db, `mc_tasks/${normalizedObj.id}`), payload);
                 const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 setSyncStatus('synced', `オートセーブ完了（${nowStr}）`);
             } catch (err) {
@@ -960,6 +1113,8 @@
 
             const activeEl = document.activeElement;
             if (activeEl?.id !== 'taskTitle') document.getElementById('taskTitle').value = updatedTask.title;
+            if (activeEl?.id !== 'taskEdition') document.getElementById('taskEdition').value = updatedTask.edition || 'both';
+            if (activeEl?.id !== 'taskStatus') document.getElementById('taskStatus').value = updatedTask.status || 'todo';
             if (activeEl?.id !== 'taskCategory') document.getElementById('taskCategory').value = updatedTask.category;
             if (activeEl?.id !== 'taskPriority') document.getElementById('taskPriority').value = updatedTask.priority;
             if (activeEl?.id !== 'taskAssignee') document.getElementById('taskAssignee').value = updatedTask.assignee || '';
@@ -974,10 +1129,66 @@
             renderCategoryNavigation();
             setupSearchListeners();
             setupModalAutosaveListeners();
+            updateEditionSwitcherStyles();
             initRealtimeSync();
         });
 
-        // --- Navigation & Filtering ---
+        // --- Edition Switcher & Navigation ---
+        function setEditionFilter(edition) {
+            filterState.edition = edition;
+            updateEditionSwitcherStyles();
+            updateActiveNavStyles();
+            renderTasks();
+
+            const labels = { all: 'すべて（Java / 統合版）', java: 'Java版', bedrock: '統合版（Bedrock）' };
+            showToast(`表示切替：${labels[edition]}`, 'default');
+        }
+
+        function updateEditionSwitcherStyles() {
+            const current = filterState.edition;
+
+            // Desktop Header Buttons
+            document.querySelectorAll('.edition-btn').forEach(btn => {
+                const ed = btn.getAttribute('data-edition-btn');
+                const isActive = ed === current;
+                btn.className = isActive
+                    ? 'edition-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-google-blue shadow-2xs transition-all flex items-center gap-1'
+                    : 'edition-btn px-3 py-1 rounded-full text-xs font-medium text-google-textSecondary hover:text-google-text transition-all flex items-center gap-1';
+            });
+
+            // Mobile Top Segmented Buttons
+            document.querySelectorAll('.mobile-edition-btn').forEach(btn => {
+                const ed = btn.getAttribute('data-mobile-edition');
+                const isActive = ed === current;
+                btn.className = isActive
+                    ? 'mobile-edition-btn min-h-[34px] rounded-lg text-xs font-medium bg-white text-google-blue shadow-2xs transition-all flex items-center justify-center gap-1.5'
+                    : 'mobile-edition-btn min-h-[34px] rounded-lg text-xs font-medium text-google-textSecondary transition-all flex items-center justify-center gap-1.5';
+            });
+
+            // Sidebar Segmented Buttons
+            document.querySelectorAll('.sidebar-edition-btn').forEach(btn => {
+                const ed = btn.getAttribute('data-sidebar-edition');
+                const isActive = ed === current;
+                btn.className = isActive
+                    ? 'sidebar-edition-btn min-h-[36px] rounded-lg text-xs font-medium bg-white text-google-blue shadow-2xs transition-all'
+                    : 'sidebar-edition-btn min-h-[36px] rounded-lg text-xs font-medium text-google-textSecondary hover:text-google-text transition-all';
+            });
+
+            // Summary Card Edition Badge
+            const edBadge = document.getElementById('activeEditionBadge');
+            if (edBadge) {
+                if (current === 'java') {
+                    edBadge.textContent = '☕ Java版モード';
+                    edBadge.className = 'text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full font-medium';
+                } else if (current === 'bedrock') {
+                    edBadge.textContent = '🧱 統合版モード';
+                    edBadge.className = 'text-xs bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-0.5 rounded-full font-medium';
+                } else {
+                    edBadge.className = 'hidden';
+                }
+            }
+        }
+
         function renderCategoryNavigation() {
             const sidebarContainer = document.getElementById('sidebarCategories');
             const mobileContainer = document.getElementById('mobileCategoryChips');
@@ -1027,13 +1238,14 @@
         }
 
         function resetFilters() {
-            filterState = { status: 'all', priority: 'all', category: 'all', assignee: 'all', search: '' };
+            filterState = { edition: 'all', status: 'all', priority: 'all', category: 'all', assignee: 'all', search: '' };
             document.getElementById('searchInput').value = '';
             document.getElementById('mobileSearchInput').value = '';
             document.getElementById('clearSearchBtn').classList.add('hidden');
             document.getElementById('mobileClearSearchBtn').classList.add('hidden');
             document.getElementById('assigneeFilterSelect').value = 'all';
             closeMobileSearch();
+            updateEditionSwitcherStyles();
             updateActiveNavStyles();
             renderTasks();
         }
@@ -1058,8 +1270,9 @@
                 filterBadge = '優先度：高';
             } else {
                 activeEl = document.querySelector(`[data-nav-status="${filterState.status}"]`);
-                if (filterState.status === 'active') { viewTitle = '未完了のタスク'; filterBadge = '未完了'; }
-                if (filterState.status === 'completed') { viewTitle = '完了済みのタスク'; filterBadge = '完了済み'; }
+                if (filterState.status === 'todo') { viewTitle = '未対応のタスク'; filterBadge = '未対応'; }
+                if (filterState.status === 'in_progress') { viewTitle = '作業中のタスク'; filterBadge = '作業中'; }
+                if (filterState.status === 'completed') { viewTitle = '完了済みのタスク'; filterBadge = '完了'; }
             }
 
             if (activeEl) {
@@ -1148,16 +1361,24 @@
             });
         }
 
+        // --- Edition-Scoped Helper ---
+        function matchesCurrentEdition(task) {
+            if (filterState.edition === 'all') return true;
+            const ed = task.edition || 'both';
+            return ed === filterState.edition || ed === 'both';
+        }
+
         // --- Rendering Tasks & Progress ---
         function renderTasks() {
-            updateStatsAndCounts();
-            updateAssigneeDropdown();
+            const editionTasks = tasks.filter(matchesCurrentEdition);
+            updateStatsAndCounts(editionTasks);
+            updateAssigneeDropdown(editionTasks);
 
             const sortMode = document.getElementById('sortSelect').value;
 
-            let filtered = tasks.filter(task => {
-                if (filterState.status === 'active' && task.completed) return false;
-                if (filterState.status === 'completed' && !task.completed) return false;
+            let filtered = editionTasks.filter(task => {
+                const st = task.status || (task.completed ? 'completed' : 'todo');
+                if (filterState.status !== 'all' && st !== filterState.status) return false;
                 if (filterState.priority === 'high' && task.priority !== 'high') return false;
                 if (filterState.category !== 'all' && task.category !== filterState.category) return false;
                 if (filterState.assignee !== 'all' && (task.assignee || '未設定') !== filterState.assignee) return false;
@@ -1174,10 +1395,18 @@
             });
 
             filtered.sort((a, b) => {
-                if (a.completed !== b.completed) {
-                    return a.completed ? 1 : -1;
+                const stA = a.status || (a.completed ? 'completed' : 'todo');
+                const stB = b.status || (b.completed ? 'completed' : 'todo');
+
+                // Completed always goes to bottom unless sorting specifically
+                if ((stA === 'completed') !== (stB === 'completed')) {
+                    return stA === 'completed' ? 1 : -1;
                 }
-                if (sortMode === 'priority') {
+
+                if (sortMode === 'status') {
+                    const diff = STATUS_MAP[stA].order - STATUS_MAP[stB].order;
+                    if (diff !== 0) return diff;
+                } else if (sortMode === 'priority') {
                     const diff = PRIORITY_MAP[b.priority].weight - PRIORITY_MAP[a.priority].weight;
                     if (diff !== 0) return diff;
                 } else if (sortMode === 'category') {
@@ -1203,7 +1432,14 @@
         function createTaskCardHTML(task) {
             const catObj = CATEGORIES.find(c => c.id === task.category) || CATEGORIES[0];
             const prioObj = PRIORITY_MAP[task.priority] || PRIORITY_MAP.medium;
+            const stKey = task.status || (task.completed ? 'completed' : 'todo');
+            const stObj = STATUS_MAP[stKey] || STATUS_MAP.todo;
+            const edKey = task.edition || 'both';
+            const edObj = EDITION_MAP[edKey] || EDITION_MAP.both;
+            const isCompleted = stKey === 'completed';
+            const isInProgress = stKey === 'in_progress';
             const isRemoteUpdated = recentlyUpdatedIds.has(task.id);
+
             const hasCoords = task.coords && (task.coords.x !== '' && task.coords.x !== null && task.coords.x !== undefined ||
                                               task.coords.y !== '' && task.coords.y !== null && task.coords.y !== undefined ||
                                               task.coords.z !== '' && task.coords.z !== null && task.coords.z !== undefined);
@@ -1215,47 +1451,79 @@
             const coordDisplay = `X:${cx} Y:${cy} Z:${cz}`;
             const tpCommand = `/tp ${cx} ${cy} ${cz}`;
 
+            const cardBorderClass = isCompleted
+                ? 'border-gray-200 bg-gray-50/70'
+                : isInProgress
+                ? 'border-blue-300 bg-white shadow-2xs hover:shadow-google-card'
+                : 'border-google-border bg-white hover:shadow-google-card';
+
             return `
-                <article class="group bg-white rounded-2xl border ${task.completed ? 'border-gray-200 bg-gray-50/70' : 'border-google-border hover:shadow-google-card'} ${isRemoteUpdated ? 'remote-updated-card' : ''} p-3.5 sm:p-5 transition-all">
+                <article class="group rounded-2xl border ${cardBorderClass} ${isRemoteUpdated ? 'remote-updated-card' : ''} p-3.5 sm:p-5 transition-all">
                     <div class="flex items-start gap-2 sm:gap-3.5">
-                        <button onclick="toggleTaskComplete('${task.id}')" 
-                            class="touch-target -ml-1.5 -mt-1 rounded-full flex items-center justify-center shrink-0 transition-colors ${task.completed ? 'text-google-green' : 'text-google-textSecondary hover:text-google-blue active:bg-google-blueLight'}"
-                            aria-label="${task.completed ? '未完了に戻す' : '完了にする'}">
-                            <span class="material-symbols-outlined ${task.completed ? 'material-symbols-filled' : ''} text-[26px]">
-                                ${task.completed ? 'check_circle' : 'radio_button_unchecked'}
+                        <!-- 3-State Status Cycle Button (未対応 -> 作業中 -> 完了) -->
+                        <button onclick="cycleTaskStatus('${task.id}')" 
+                            class="touch-target -ml-1.5 -mt-1 rounded-full flex items-center justify-center shrink-0 transition-colors ${stObj.iconClass} active:bg-google-blueLight"
+                            title="クリックでステータス切替（現在: ${stObj.label} → 次: ${stObj.nextLabel}）"
+                            aria-label="${stObj.nextLabel}">
+                            <span class="material-symbols-outlined ${stObj.filled ? 'material-symbols-filled' : ''} text-[26px]">
+                                ${stObj.icon}
                             </span>
                         </button>
 
                         <div class="flex-1 min-w-0 pt-0.5">
-                            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium border ${catObj.bg} ${catObj.color} ${catObj.border}">
-                                    <span class="material-symbols-outlined text-[14px]">${catObj.icon}</span>
-                                    ${escapeHTML(catObj.label)}
-                                </span>
-
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium border ${prioObj.badgeClass}">
-                                    <span class="w-1.5 h-1.5 rounded-full ${prioObj.dotClass}"></span>
-                                    ${prioObj.label}
-                                </span>
-
-                                ${task.assignee ? `
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-gray-100 text-google-textSecondary">
-                                        <span class="material-symbols-outlined text-[14px]">person</span>
-                                        ${escapeHTML(task.assignee)}
+                            <!-- Top Meta Row: Edition, Category, Priority, Assignee & Quick Status Selector -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <!-- Edition Badge -->
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${edObj.badgeClass}">
+                                        <span class="material-symbols-outlined text-[13px]">${edObj.icon}</span>
+                                        ${edObj.label}
                                     </span>
-                                ` : ''}
+
+                                    <!-- Category Badge -->
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium border ${catObj.bg} ${catObj.color} ${catObj.border}">
+                                        <span class="material-symbols-outlined text-[14px]">${catObj.icon}</span>
+                                        ${escapeHTML(catObj.label)}
+                                    </span>
+
+                                    <!-- Priority Badge -->
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium border ${prioObj.badgeClass}">
+                                        <span class="w-1.5 h-1.5 rounded-full ${prioObj.dotClass}"></span>
+                                        ${prioObj.label}
+                                    </span>
+
+                                    ${task.assignee ? `
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-gray-100 text-google-textSecondary">
+                                            <span class="material-symbols-outlined text-[14px]">person</span>
+                                            ${escapeHTML(task.assignee)}
+                                        </span>
+                                    ` : ''}
+                                </div>
+
+                                <!-- Direct 3-State Status Dropdown Pill -->
+                                <div class="shrink-0">
+                                    <select onchange="updateTaskStatus('${task.id}', this.value)" aria-label="ステータスを変更"
+                                        class="text-xs font-medium rounded-full px-2.5 py-1 border cursor-pointer focus:outline-none focus:ring-2 focus:ring-google-blue/20 transition-colors ${stObj.selectClass}">
+                                        <option value="todo" ${stKey === 'todo' ? 'selected' : ''}>⚪ 未対応</option>
+                                        <option value="in_progress" ${stKey === 'in_progress' ? 'selected' : ''}>🔵 作業中</option>
+                                        <option value="completed" ${stKey === 'completed' ? 'selected' : ''}>🟢 完了</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            <h3 class="text-[15px] sm:text-[17px] font-medium leading-snug break-words ${task.completed ? 'line-through text-google-textSecondary' : 'text-google-text'}">
+                            <!-- Task Title -->
+                            <h3 class="text-[15px] sm:text-[17px] font-medium leading-snug break-words ${isCompleted ? 'line-through text-google-textSecondary' : 'text-google-text'}">
                                 ${escapeHTML(task.title)}
                             </h3>
 
+                            <!-- Description -->
                             ${task.description ? `
-                                <p class="mt-1.5 text-xs sm:text-sm text-google-textSecondary whitespace-pre-line leading-relaxed break-words ${task.completed ? 'opacity-75' : ''}">
+                                <p class="mt-1.5 text-xs sm:text-sm text-google-textSecondary whitespace-pre-line leading-relaxed break-words ${isCompleted ? 'opacity-75' : ''}">
                                     ${escapeHTML(task.description)}
                                 </p>
                             ` : ''}
 
+                            <!-- Bottom Action Row -->
                             <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     ${hasCoords ? `
@@ -1284,39 +1552,45 @@
             `;
         }
 
-        function updateStatsAndCounts() {
-            const total = tasks.length;
-            const completed = tasks.filter(t => t.completed).length;
-            const active = total - completed;
-            const highActive = tasks.filter(t => !t.completed && t.priority === 'high').length;
-            const highAll = tasks.filter(t => t.priority === 'high').length;
-            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+        function updateStatsAndCounts(editionTasks) {
+            const total = editionTasks.length;
+            const completed = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'completed').length;
+            const inProgress = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'in_progress').length;
+            const todo = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'todo').length;
+            const highActive = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) !== 'completed' && t.priority === 'high').length;
+            const highAll = editionTasks.filter(t => t.priority === 'high').length;
 
-            document.getElementById('progressStatsText').textContent = `${completed} / ${total} 完了`;
-            document.getElementById('progressPercentage').textContent = `${percent}%`;
-            document.getElementById('progressBarFill').style.width = `${percent}%`;
+            const completedPercent = total === 0 ? 0 : Math.round((completed / total) * 100);
+            const inProgressPercent = total === 0 ? 0 : Math.round((inProgress / total) * 100);
 
-            document.getElementById('summaryRemaining').textContent = active;
+            document.getElementById('progressStatsText').textContent = `${completed} / ${total} 完了（作業中 ${inProgress}件）`;
+            document.getElementById('progressPercentage').textContent = `${completedPercent}%`;
+            document.getElementById('progressBarCompleted').style.width = `${completedPercent}%`;
+            document.getElementById('progressBarInProgress').style.width = `${Math.min(100 - completedPercent, inProgressPercent)}%`;
+
+            document.getElementById('summaryTodo').textContent = todo;
+            document.getElementById('summaryInProgress').textContent = inProgress;
             document.getElementById('summaryCompleted').textContent = completed;
             document.getElementById('summaryHigh').textContent = highActive;
 
             document.getElementById('count-all').textContent = total;
-            document.getElementById('count-active').textContent = active;
+            document.getElementById('count-todo').textContent = todo;
+            document.getElementById('count-in_progress').textContent = inProgress;
             document.getElementById('count-completed').textContent = completed;
             document.getElementById('count-high').textContent = highAll;
 
             CATEGORIES.forEach(cat => {
                 const countEl = document.getElementById(`cat-count-${cat.id}`);
                 if (countEl) {
-                    countEl.textContent = tasks.filter(t => t.category === cat.id).length;
+                    countEl.textContent = editionTasks.filter(t => t.category === cat.id).length;
                 }
             });
         }
 
-        function updateAssigneeDropdown() {
+        function updateAssigneeDropdown(editionTasks) {
             const select = document.getElementById('assigneeFilterSelect');
             const currentVal = filterState.assignee;
-            const assignees = Array.from(new Set(tasks.map(t => (t.assignee || '').trim()).filter(Boolean)));
+            const assignees = Array.from(new Set(editionTasks.map(t => (t.assignee || '').trim()).filter(Boolean)));
             
             select.innerHTML = `<option value="all">担当者: 全員</option>` +
                 assignees.map(name => `<option value="${escapeHTML(name)}">担当: ${escapeHTML(name)}</option>`).join('');
@@ -1329,22 +1603,32 @@
             }
         }
 
-        // --- Task CRUD Operations ---
-        async function toggleTaskComplete(id) {
+        // --- Task Status & CRUD Operations ---
+        async function updateTaskStatus(id, newStatus) {
             const task = tasks.find(t => t.id === id);
             if (!task) return;
-            const nextCompleted = !task.completed;
+            const validStatus = ['todo', 'in_progress', 'completed'].includes(newStatus) ? newStatus : 'todo';
             await upsertTaskToCloud({
                 ...task,
-                completed: nextCompleted
+                status: validStatus,
+                completed: validStatus === 'completed'
             });
-            if (nextCompleted) {
-                showToast(`「${task.title}」を完了にしました！`, 'success');
-            }
+            const label = STATUS_MAP[validStatus].label;
+            showToast(`「${task.title}」を【${label}】に変更しました`, validStatus === 'completed' ? 'success' : 'info');
+        }
+
+        async function cycleTaskStatus(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            const currentStatus = task.status || (task.completed ? 'completed' : 'todo');
+            const nextStatus = STATUS_MAP[currentStatus].nextStatus;
+            await updateTaskStatus(id, nextStatus);
         }
 
         function collectFormTaskData() {
             const title = document.getElementById('taskTitle').value.trim();
+            const edition = document.getElementById('taskEdition').value;
+            const status = document.getElementById('taskStatus').value;
             const category = document.getElementById('taskCategory').value;
             const priority = document.getElementById('taskPriority').value;
             const assignee = document.getElementById('taskAssignee').value.trim();
@@ -1360,11 +1644,21 @@
                 z: rawZ !== '' ? Number(rawZ) : ''
             } : null;
 
-            return { title, category, priority, assignee, description, coords };
+            return {
+                title,
+                edition,
+                status,
+                completed: status === 'completed',
+                category,
+                priority,
+                assignee,
+                description,
+                coords
+            };
         }
 
         function setupModalAutosaveListeners() {
-            const formInputs = ['taskTitle', 'taskCategory', 'taskPriority', 'taskAssignee', 'taskDescription', 'coordX', 'coordY', 'coordZ'];
+            const formInputs = ['taskTitle', 'taskEdition', 'taskStatus', 'taskCategory', 'taskPriority', 'taskAssignee', 'taskDescription', 'coordX', 'coordY', 'coordZ'];
             formInputs.forEach(inputId => {
                 const el = document.getElementById(inputId);
                 if (!el) return;
@@ -1414,6 +1708,8 @@
 
                 document.getElementById('taskId').value = task.id;
                 document.getElementById('taskTitle').value = task.title;
+                document.getElementById('taskEdition').value = task.edition || 'both';
+                document.getElementById('taskStatus').value = task.status || (task.completed ? 'completed' : 'todo');
                 document.getElementById('taskCategory').value = task.category;
                 document.getElementById('taskPriority').value = task.priority;
                 document.getElementById('taskAssignee').value = task.assignee || '';
@@ -1426,6 +1722,9 @@
                 submitBtn.textContent = '追加して共有';
                 autosaveBadge.classList.add('hidden');
                 document.getElementById('taskId').value = '';
+                // Preselect edition if user is currently viewing Java or Bedrock tab
+                document.getElementById('taskEdition').value = filterState.edition !== 'all' ? filterState.edition : 'both';
+                document.getElementById('taskStatus').value = (filterState.status !== 'all' && filterState.status !== 'completed') ? filterState.status : 'todo';
                 if (filterState.category !== 'all') {
                     document.getElementById('taskCategory').value = filterState.category;
                 }
@@ -1463,7 +1762,6 @@
                 const newTask = {
                     id: 'mc-task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                     ...formData,
-                    completed: false,
                     createdAt: Date.now()
                 };
                 await upsertTaskToCloud(newTask);
@@ -1493,7 +1791,7 @@
         }
 
         function openClearCompletedConfirm() {
-            const completedTasks = tasks.filter(t => t.completed);
+            const completedTasks = tasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'completed');
             if (completedTasks.length === 0) {
                 showToast('削除できる完了済みタスクがありません');
                 return;
@@ -1512,7 +1810,7 @@
                     await Promise.all(completedTasks.map(t => remove(ref(db, `mc_tasks/${t.id}`))));
                     setSyncStatus('synced', '一括削除を同期しました');
                 } else {
-                    tasks = tasks.filter(t => !t.completed);
+                    tasks = tasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) !== 'completed');
                     renderTasks();
                 }
                 showToast(`${count}件の完了済みタスクを削除しました`);
@@ -1589,39 +1887,52 @@
 
         // --- Share / Export / Import Features ---
         function generateDiscordFormattedText() {
-            const total = tasks.length;
-            const completed = tasks.filter(t => t.completed).length;
+            const editionTasks = tasks.filter(matchesCurrentEdition);
+            const total = editionTasks.length;
+            const completed = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'completed').length;
             const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+            const editionTitle = filterState.edition === 'java' ? '【Java版】' : (filterState.edition === 'bedrock' ? '【統合版】' : '');
 
             let lines = [
-                `⛏️ **【マイクラ サーバーやることリスト】**（達成率: ${percent}% | ${completed}/${total}完了）`,
+                `⛏️ **【マイクラ サーバーやることリスト】${editionTitle}**（達成率: ${percent}% | ${completed}/${total}完了）`,
                 ``
             ];
 
-            const activeTasks = tasks.filter(t => !t.completed);
-            const completedTasks = tasks.filter(t => t.completed);
+            const inProgressTasks = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'in_progress');
+            const todoTasks = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'todo');
+            const completedTasks = editionTasks.filter(t => (t.status || (t.completed ? 'completed' : 'todo')) === 'completed');
 
-            if (activeTasks.length > 0) {
-                lines.push(`📌 **未完了のタスク**`);
-                activeTasks.forEach(t => {
-                    const prioIcon = t.priority === 'high' ? '🔴' : (t.priority === 'medium' ? '🟡' : '🟢');
-                    const assigneeStr = t.assignee ? ` [担当: ${t.assignee}]` : '';
-                    let coordStr = '';
-                    if (t.coords && (t.coords.x !== '' || t.coords.y !== '' || t.coords.z !== '')) {
-                        const cx = t.coords.x !== '' ? t.coords.x : '~';
-                        const cy = t.coords.y !== '' ? t.coords.y : '~';
-                        const cz = t.coords.z !== '' ? t.coords.z : '~';
-                        coordStr = ` 📍(\`${cx}, ${cy}, ${cz}\`)`;
-                    }
-                    lines.push(`- [ ] ${prioIcon} **${t.title}** (${t.category})${assigneeStr}${coordStr}`);
-                });
+            const formatLine = (t, checkMark) => {
+                const prioIcon = t.priority === 'high' ? '🔴' : (t.priority === 'medium' ? '🟡' : '🟢');
+                const edTag = (t.edition === 'java') ? '[Java] ' : (t.edition === 'bedrock' ? '[統合版] ' : '');
+                const assigneeStr = t.assignee ? ` [担当: ${t.assignee}]` : '';
+                let coordStr = '';
+                if (t.coords && (t.coords.x !== '' || t.coords.y !== '' || t.coords.z !== '')) {
+                    const cx = t.coords.x !== '' ? t.coords.x : '~';
+                    const cy = t.coords.y !== '' ? t.coords.y : '~';
+                    const cz = t.coords.z !== '' ? t.coords.z : '~';
+                    coordStr = ` 📍(\`${cx}, ${cy}, ${cz}\`)`;
+                }
+                return `- [${checkMark}] ${prioIcon} ${edTag}**${t.title}** (${t.category})${assigneeStr}${coordStr}`;
+            };
+
+            if (inProgressTasks.length > 0) {
+                lines.push(`🔵 **作業中**`);
+                inProgressTasks.forEach(t => lines.push(formatLine(t, '/')));
+                lines.push(``);
+            }
+
+            if (todoTasks.length > 0) {
+                lines.push(`⚪ **未対応**`);
+                todoTasks.forEach(t => lines.push(formatLine(t, ' ')));
                 lines.push(``);
             }
 
             if (completedTasks.length > 0) {
-                lines.push(`✅ **完了済み**`);
+                lines.push(`✅ **完了**`);
                 completedTasks.forEach(t => {
-                    lines.push(`- [x] ~~${t.title}~~`);
+                    const edTag = (t.edition === 'java') ? '[Java] ' : (t.edition === 'bedrock' ? '[統合版] ' : '');
+                    lines.push(`- [x] ~~${edTag}${t.title}~~`);
                 });
             }
 
@@ -1686,17 +1997,23 @@
                 if (!Array.isArray(parsed)) {
                     throw new Error('Invalid format');
                 }
-                const validTasks = parsed.filter(item => item && typeof item.title === 'string').map((item, idx) => ({
-                    id: item.id || `imported-${Date.now()}-${idx}`,
-                    title: item.title,
-                    description: item.description || '',
-                    category: CATEGORIES.some(c => c.id === item.category) ? item.category : CATEGORIES[0].id,
-                    priority: ['high', 'medium', 'low'].includes(item.priority) ? item.priority : 'medium',
-                    assignee: item.assignee || '',
-                    coords: item.coords || null,
-                    completed: Boolean(item.completed),
-                    createdAt: item.createdAt || (Date.now() - idx * 1000)
-                }));
+                const validTasks = parsed.filter(item => item && typeof item.title === 'string').map((item, idx) => {
+                    const st = normalizeTaskStatus(item);
+                    const ed = normalizeTaskEdition(item);
+                    return {
+                        id: item.id || `imported-${Date.now()}-${idx}`,
+                        title: item.title,
+                        description: item.description || '',
+                        edition: ed,
+                        status: st,
+                        category: CATEGORIES.some(c => c.id === item.category) ? item.category : CATEGORIES[0].id,
+                        priority: ['high', 'medium', 'low'].includes(item.priority) ? item.priority : 'medium',
+                        assignee: item.assignee || '',
+                        coords: item.coords || null,
+                        completed: st === 'completed',
+                        createdAt: item.createdAt || (Date.now() - idx * 1000)
+                    };
+                });
 
                 if (validTasks.length === 0) {
                     showToast('有効なタスクデータが見つかりませんでした', 'error');
@@ -1778,6 +2095,7 @@
         }
 
         Object.assign(window, {
+            setEditionFilter,
             resetFilters,
             openMobileSearch,
             closeMobileSearch,
@@ -1788,7 +2106,8 @@
             handleTaskSubmit,
             setFilter,
             setAssigneeFilter,
-            toggleTaskComplete,
+            updateTaskStatus,
+            cycleTaskStatus,
             copyCoordinates,
             confirmDeleteTask,
             openClearCompletedConfirm,
